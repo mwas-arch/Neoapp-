@@ -1,0 +1,166 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="using:StoreOperations.Admin.Models"
+             xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
+             x:Class="StoreOperations.Admin.Views.Employees.EmployeeManagementView"
+             x:DataType="vm:EmployeeManagementViewModel">
+
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="#172B4D"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="30" Spacing="22">
+
+            <StackPanel Spacing="5">
+                <TextBlock Text="Employee Management"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="#172B4D"/>
+
+                <TextBlock Text="View and manage your organization's employees."
+                           Foreground="#778399"/>
+            </StackPanel>
+
+            <!-- Employee summary -->
+            <UniformGrid Columns="3" Rows="1">
+
+                <Border Background="White" CornerRadius="10"
+                        Padding="20" Margin="5">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Total Employees"
+                                   Foreground="#778399"/>
+                        <TextBlock Text="{Binding TotalEmployees}"
+                                   FontSize="28" FontWeight="Bold"
+                                   Foreground="#174EA6"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="10"
+                        Padding="20" Margin="5">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Approved"
+                                   Foreground="#778399"/>
+                        <TextBlock Text="{Binding ActiveEmployees}"
+                                   FontSize="28" FontWeight="Bold"
+                                   Foreground="#16865C"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="10"
+                        Padding="20" Margin="5">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Pending / Rejected"
+                                   Foreground="#778399"/>
+                        <TextBlock Text="{Binding InactiveEmployees}"
+                                   FontSize="28" FontWeight="Bold"
+                                   Foreground="#D58B18"/>
+                    </StackPanel>
+                </Border>
+
+            </UniformGrid>
+
+            <!-- Employee directory -->
+            <Border Background="White"
+                    CornerRadius="10"
+                    Padding="20">
+
+                <StackPanel Spacing="18">
+
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Employee Directory"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+
+                        <Button Grid.Column="1"
+                                Content="Refresh"
+                                Command="{Binding LoadEmployeesCommand}"/>
+                    </Grid>
+
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Foreground="#778399"
+                               TextWrapping="Wrap"/>
+
+                    <Border Background="#F3F5F9"
+                            Padding="12"
+                            CornerRadius="5">
+
+                        <Grid ColumnDefinitions="2*,2*,2*,*,2*">
+                            <TextBlock Text="Employee" FontWeight="Bold"/>
+                            <TextBlock Grid.Column="1" Text="Email" FontWeight="Bold"/>
+                            <TextBlock Grid.Column="2" Text="Phone" FontWeight="Bold"/>
+                            <TextBlock Grid.Column="3" Text="Status" FontWeight="Bold"/>
+                            <TextBlock Grid.Column="4" Text="Actions" FontWeight="Bold"/>
+                        </Grid>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Employees}">
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:EmployeeDto">
+
+                                <Border BorderBrush="#E5E9F0"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="12">
+
+                                    <Grid ColumnDefinitions="2*,2*,2*,*,2*">
+
+                                        <TextBlock Text="{Binding FullName}"
+                                                   VerticalAlignment="Center"
+                                                   TextWrapping="Wrap"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Email}"
+                                                   VerticalAlignment="Center"
+                                                   TextWrapping="Wrap"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding PhoneNumber}"
+                                                   VerticalAlignment="Center"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding ApprovalStatus}"
+                                                   VerticalAlignment="Center"/>
+
+                                        <StackPanel Grid.Column="4"
+                                                    Orientation="Horizontal"
+                                                    Spacing="5">
+
+                                            <Button Content="Approve"
+                                                    Background="#16865C"
+                                                    Foreground="White"
+                                                    Padding="8,5"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.ApproveEmployeeCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding CanApprove}"/>
+
+                                            <Button Content="Reject"
+                                                    Background="#B42318"
+                                                    Foreground="White"
+                                                    Padding="8,5"
+                                                    Command="{ReflectionBinding $parent[ItemsControl].DataContext.RejectEmployeeCommand}"
+                                                    CommandParameter="{Binding}"/>
+
+                                        </StackPanel>
+
+                                    </Grid>
+
+                                </Border>
+
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+
+                    </ItemsControl>
+
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

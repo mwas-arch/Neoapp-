@@ -1,0 +1,200 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
+             xmlns:models="using:StoreOperations.Admin.Models"
+             x:Class="StoreOperations.Admin.Views.Shops.ShopManagementView"
+             x:DataType="vm:ShopManagementViewModel">
+
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="#172B4D"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer>
+        <StackPanel Margin="28" Spacing="20">
+
+            <StackPanel Spacing="5">
+                <TextBlock Text="Shop Management"
+                           FontSize="26"
+                           FontWeight="Bold"/>
+
+                <TextBlock Text="Manage your physical store branches and their locations."
+                           Foreground="#667085"/>
+            </StackPanel>
+
+            <!-- Summary -->
+            <UniformGrid Columns="3" Rows="1">
+                <Border Background="White" CornerRadius="10" Padding="18" Margin="0,0,10,0">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Total Shops" Foreground="#667085"/>
+                        <TextBlock Text="{Binding TotalShops}" FontSize="25" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="10" Padding="18" Margin="5,0">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Active Shops" Foreground="#667085"/>
+                        <TextBlock Text="{Binding ActiveShops}" FontSize="25" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White" CornerRadius="10" Padding="18" Margin="10,0,0,0">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Inactive Shops" Foreground="#667085"/>
+                        <TextBlock Text="{Binding InactiveShops}" FontSize="25" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Shop form -->
+            <Border Background="White" CornerRadius="10" Padding="22">
+                <StackPanel Spacing="14">
+
+                    <TextBlock Text="Shop Details"
+                               FontSize="19"
+                               FontWeight="SemiBold"/>
+
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                          ColumnSpacing="16" RowSpacing="12">
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5">
+                            <TextBlock Text="Shop Name"/>
+                            <TextBox Text="{Binding ShopName}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="5">
+                            <TextBlock Text="Shop Code"/>
+                            <TextBox Text="{Binding ShopCode}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" Spacing="5">
+                            <TextBlock Text="Physical Address"/>
+                            <TextBox Text="{Binding PhysicalAddress}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5">
+                            <TextBlock Text="County"/>
+                            <TextBox Text="{Binding County}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Grid.Column="0" Spacing="5">
+                            <TextBlock Text="Town"/>
+                            <TextBox Text="{Binding Town}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="2" Grid.Column="1" Spacing="5">
+                            <TextBlock Text="Manager Name (Optional)"/>
+                            <TextBox Text="{Binding ManagerName}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="3" Grid.Column="0" Spacing="5">
+                            <TextBlock Text="Latitude"/>
+                            <TextBox Text="{Binding Latitude}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="3" Grid.Column="1" Spacing="5">
+                            <TextBlock Text="Longitude"/>
+                            <TextBox Text="{Binding Longitude}"/>
+                        </StackPanel>
+
+                        <CheckBox Grid.Row="4" Grid.Column="0"
+                                  Content="Shop is active"
+                                  IsChecked="{Binding IsActive}"/>
+
+                    </Grid>
+
+                    <TextBlock Text="GPS coordinates can be entered manually. Interactive map selection will be added separately."
+                               Foreground="#667085"
+                               TextWrapping="Wrap"/>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Content="Save Shop"
+                                Command="{Binding SaveShopCommand}"
+                                Padding="20,10"/>
+
+                        <Button Content="New Shop"
+                                Command="{Binding NewShopCommand}"
+                                Padding="20,10"/>
+
+                        <Button Content="Refresh"
+                                Command="{Binding LoadShopsCommand}"
+                                Padding="20,10"/>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Foreground="#2563EB"
+                               TextWrapping="Wrap"/>
+
+                </StackPanel>
+            </Border>
+
+            <!-- Shop list -->
+            <Border Background="White" CornerRadius="10" Padding="22">
+                <StackPanel Spacing="14">
+
+                    <TextBlock Text="Registered Shops"
+                               FontSize="19"
+                               FontWeight="SemiBold"/>
+
+                    <ItemsControl ItemsSource="{Binding Shops}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:ShopDto">
+                                <Border BorderBrush="#E5E7EB"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="8,14">
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto,Auto">
+
+                                        <StackPanel Grid.Column="0" Spacing="4">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="16"/>
+
+                                            <TextBlock Text="{Binding Code}"
+                                                       Foreground="#2563EB"/>
+
+                                            <TextBlock Text="{Binding Town}"
+                                                       Foreground="#667085"/>
+
+                                            <TextBlock Text="{Binding County}"
+                                                       Foreground="#667085"/>
+
+                                            <TextBlock Text="{Binding ManagerName}"
+                                                       Foreground="#667085"/>
+
+                                            <TextBlock Text="{Binding IsActive, StringFormat='Active: {0}'}"
+                                                       Foreground="#667085"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    Spacing="8"
+                                                    VerticalAlignment="Center">
+
+                                            <Button Content="Edit"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.EditShopCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Padding="12,7"/>
+
+                                            <Button Content="Deactivate"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.DeactivateShopCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Padding="12,7"/>
+
+                                        </StackPanel>
+
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

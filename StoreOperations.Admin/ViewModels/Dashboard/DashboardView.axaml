@@ -1,0 +1,110 @@
+
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
+             x:Class="StoreOperations.Admin.Views.Dashboard.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="#172B4D"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Spacing="22" Margin="30">
+
+            <StackPanel Spacing="5">
+                <TextBlock Text="Dashboard"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="#172B4D"/>
+
+                <TextBlock Text="Welcome to StoreOperations administration."
+                           Foreground="#778399"/>
+            </StackPanel>
+
+            <!-- Employee statistics -->
+
+            <UniformGrid Columns="3" Rows="1">
+
+                <Border Background="White"
+                        CornerRadius="10"
+                        Padding="20"
+                        Margin="5">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Total Employees"
+                                   Foreground="#778399"/>
+
+                        <TextBlock Text="{Binding TotalEmployees}"
+                                   FontSize="30"
+                                   FontWeight="Bold"
+                                   Foreground="#174EA6"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White"
+                        CornerRadius="10"
+                        Padding="20"
+                        Margin="5">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Approved Employees"
+                                   Foreground="#778399"/>
+
+                        <TextBlock Text="{Binding ActiveEmployees}"
+                                   FontSize="30"
+                                   FontWeight="Bold"
+                                   Foreground="#16865C"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="White"
+                        CornerRadius="10"
+                        Padding="20"
+                        Margin="5">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Pending Approvals"
+                                   Foreground="#778399"/>
+
+                        <TextBlock Text="{Binding PendingApprovals}"
+                                   FontSize="30"
+                                   FontWeight="Bold"
+                                   Foreground="#D58B18"/>
+                    </StackPanel>
+                </Border>
+
+            </UniformGrid>
+
+            <!-- Dashboard status -->
+
+            <Border Background="White"
+                    CornerRadius="10"
+                    Padding="20">
+
+                <StackPanel Spacing="15">
+
+                    <Grid ColumnDefinitions="*,Auto">
+
+                        <TextBlock Text="Employee Overview"
+                                   FontSize="20"
+                                   FontWeight="Bold"/>
+
+                        <Button Grid.Column="1"
+                                Content="Refresh"
+                                Command="{Binding LoadDashboardCommand}"/>
+
+                    </Grid>
+
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Foreground="#778399"
+                               TextWrapping="Wrap"/>
+
+                </StackPanel>
+
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

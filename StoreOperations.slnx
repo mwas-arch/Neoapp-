@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="StoreOperations.Admin/StoreOperations.Admin.csproj" />
+  <Project Path="StoreOperations.Api/StoreOperations.Api.csproj" />
+  <Project Path="StoreOperations.Domain/StoreOperations.Domain.csproj" />
+  <Project Path="StoreOperations.Infrastructure/StoreOperations.Infrastructure.csproj" />
+  <Project Path="StoreOperations.Mobile/StoreOperations.Mobile.csproj" />
+</Solution>

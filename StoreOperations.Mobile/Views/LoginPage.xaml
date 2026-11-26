@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="StoreOperations.Mobile.Views.LoginPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Login">
+
+
+    <ScrollView>
+        <VerticalStackLayout
+            Padding="28,50,28,30"
+            Spacing="18">
+
+            <VerticalStackLayout
+                Spacing="8"
+                HorizontalOptions="Center">
+
+                <Border
+                    BackgroundColor="#173D35"
+                    StrokeThickness="0"
+                    WidthRequest="65"
+                    HeightRequest="65"
+                    StrokeShape="RoundRectangle 18">
+
+                    <Label
+                        Text="S"
+                        TextColor="White"
+                        FontSize="32"
+                        FontAttributes="Bold"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"/>
+                </Border>
+
+                <Label
+                    Text="ShopOperations"
+                    FontSize="26"
+                    FontAttributes="Bold"
+                    TextColor="#173D35"
+                    HorizontalOptions="Center"/>
+
+                <Label
+                    Text="EMPLOYEE PORTAL"
+                    FontSize="11"
+                    CharacterSpacing="2"
+                    TextColor="#71817B"
+                    HorizontalOptions="Center"/>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout
+                Spacing="5"
+                Margin="0,25,0,5">
+
+                <Label
+                    Text="Welcome back"
+                    FontSize="25"
+                    FontAttributes="Bold"
+                    TextColor="#1B2925"/>
+
+                <Label
+                    Text="Sign in to access your store operations."
+                    FontSize="14"
+                    TextColor="#71817B"/>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8">
+                <Label
+                    Text="Email address"
+                    FontAttributes="Bold"
+                    TextColor="#263A33"/>
+
+                <Entry
+                    x:Name="EmailEntry"
+                    Placeholder="Enter your email address"
+                    Keyboard="Email"
+                    TextColor="#263A33"
+                    PlaceholderColor="#9AA8A2"
+                    BackgroundColor="White"
+                    HeightRequest="52"/>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8">
+                <Label
+                    Text="Password"
+                    FontAttributes="Bold"
+                    TextColor="#263A33"/>
+
+                <Entry
+                    x:Name="PasswordEntry"
+                    Placeholder="Enter your password"
+                    IsPassword="True"
+                    TextColor="#263A33"
+                    PlaceholderColor="#9AA8A2"
+                    BackgroundColor="White"
+                    HeightRequest="52"/>
+            </VerticalStackLayout>
+
+            <Label
+                Text="Forgot password?"
+                TextColor="#236B56"
+                FontAttributes="Bold"
+                HorizontalOptions="End">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Tapped="OnForgotPasswordTapped"/>
+                </Label.GestureRecognizers>
+            </Label>
+
+            <Button
+                Text="Sign in"
+                BackgroundColor="#173D35"
+                TextColor="White"
+                FontAttributes="Bold"
+                CornerRadius="10"
+                HeightRequest="54"
+                Clicked="OnSignInClicked"/>
+
+            <HorizontalStackLayout
+                HorizontalOptions="Center"
+                Spacing="5">
+
+                <Label
+                    Text="Don't have an account?"
+                    TextColor="#71817B"/>
+
+                <Label
+                    Text="Register"
+                    TextColor="#236B56"
+                    FontAttributes="Bold">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer
+                            Tapped="OnRegisterTapped"/>
+                    </Label.GestureRecognizers>
+                </Label>
+            </HorizontalStackLayout>
+
+            <Label
+                Text="Secure employee access"
+                TextColor="#9AA8A2"
+                FontSize="12"
+                HorizontalOptions="Center"
+                Margin="0,20,0,0"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

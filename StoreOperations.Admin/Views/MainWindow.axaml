@@ -1,0 +1,193 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:StoreOperations.Admin.ViewModels"
+        x:Class="StoreOperations.Admin.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="StoreOperations | Administration"
+        Width="1050"
+        Height="760"
+        MinWidth="850"
+        MinHeight="650"
+        WindowStartupLocation="CenterScreen"
+        xmlns:dashboard="using:StoreOperations.Admin.Views.Dashboard">
+
+    <Grid Background="#F3F5F9">
+        <Border Width="480"
+                Padding="35"
+                Background="White"
+                CornerRadius="14"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                IsVisible="{Binding !IsAuthenticated}">
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="16">
+
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="STOREOPERATIONS"
+                                   FontSize="25"
+                                   FontWeight="Bold"
+                                   Foreground="#174EA6"
+                                   HorizontalAlignment="Center"/>
+
+                        <TextBlock Text="ADMINISTRATION PORTAL"
+                                   FontSize="12"
+                                   Foreground="#778399"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Border Height="1" Background="#E5E9F0"/>
+
+                    <!-- LOGIN SCREEN -->
+                    <StackPanel Spacing="14"
+                                IsVisible="{Binding !IsRegistrationVisible}">
+
+                        <TextBlock Text="Administrator Login"
+                                   FontSize="23"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+
+                        <TextBlock Text="Sign in to manage your store operations."
+                                   Foreground="#778399"/>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Email address"
+                                       FontWeight="SemiBold"/>
+
+                            <TextBox Text="{Binding Email}"
+                                     PlaceholderText="Enter your email"
+                                     Height="42"
+                                     Padding="10"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Password"
+                                       FontWeight="SemiBold"/>
+
+                            <TextBox Text="{Binding Password}"
+                                     PasswordChar="●"
+                                     PlaceholderText="Enter your password"
+                                     Height="42"
+                                     Padding="10"/>
+                        </StackPanel>
+
+                        <Button Content="Sign in"
+                                Height="45"
+                                Background="#174EA6"
+                                Foreground="White"
+                                FontWeight="Bold"
+                                Command="{Binding LoginCommand}"/>
+                        <Button Content="Register First Administrator"
+                                Height="42"
+                                Background="#EAF1FC"
+                                Foreground="#174EA6"
+                                IsVisible="{Binding IsSetupRequired}"
+                                Command="{Binding ShowRegistrationCommand}"/>
+
+                    </StackPanel>
+
+                    <!-- REGISTRATION SCREEN -->
+                    <StackPanel Spacing="12"
+                                IsVisible="{Binding IsRegistrationVisible}">
+
+                        <TextBlock Text="First Administrator Registration"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"
+                                   TextWrapping="Wrap"/>
+
+                        <TextBlock Text="Create the initial administrator account for StoreOperations."
+                                   Foreground="#778399"
+                                   TextWrapping="Wrap"/>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Full name" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding FullName}"
+                                     PlaceholderText="Your full name"
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Email address" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding RegistrationEmail}"
+                                     PlaceholderText="Your email address"
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Phone number (optional)" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding PhoneNumber}"
+                                     PlaceholderText="+254..."
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Password" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding RegistrationPassword}"
+                                     PasswordChar="●"
+                                     PlaceholderText="Create a password"
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Confirm password" FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding ConfirmPassword}"
+                                     PasswordChar="●"
+                                     PlaceholderText="Confirm your password"
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Administrator setup code"
+                                       FontWeight="SemiBold"/>
+                            <TextBox Text="{Binding SetupCode}"
+                                     PasswordChar="●"
+                                     PlaceholderText="Enter your setup code"
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <TextBlock Text="The setup code is required to authorize creation of the first administrator."
+                                   FontSize="11"
+                                   Foreground="#778399"
+                                   TextWrapping="Wrap"/>
+
+                        <Button Content="Create Administrator"
+                                Height="45"
+                                Background="#174EA6"
+                                Foreground="White"
+                                FontWeight="Bold"
+                                Command="{Binding RegisterFirstAdminCommand}"/>
+
+                        <Button Content="Back to Login"
+                                Command="{Binding ShowLoginCommand}"
+                                Background="Transparent"
+                                Foreground="#174EA6"
+                                HorizontalAlignment="Center"
+                                Margin="0,10,0,0"/>
+
+                    </StackPanel>
+
+                    <Border Background="#F3F5F9"
+                            CornerRadius="6"
+                            Padding="10">
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   Foreground="#344563"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Center"/>
+                    </Border>
+
+                    <TextBlock Text="Secure Administrator Access"
+                               FontSize="11"
+                               Foreground="#9AA5B5"
+                               HorizontalAlignment="Center"/>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <dashboard:AdminShellView
+            IsVisible="{Binding $parent[Window].DataContext.IsAuthenticated}"
+            DataContext="{Binding AdminShell}"/>
+
+    </Grid>
+</Window>

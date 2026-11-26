@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    x:Class="StoreOperations.Mobile.Views.RegisterPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Employee Registration">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="28,35,28,30" Spacing="16">
+
+            <Label
+                Text="Create your account"
+                FontSize="28"
+                FontAttributes="Bold"
+                TextColor="#183B32" />
+
+            <Label
+                Text="Register as a StoreOperations employee."
+                FontSize="14"
+                TextColor="Gray" />
+
+            <Label Text="Full name" />
+            <Entry
+                x:Name="FullNameEntry"
+                Placeholder="Enter your full name"
+                Keyboard="Text" />
+
+            <Label Text="Email address" />
+            <Entry
+                x:Name="EmailEntry"
+                Placeholder="Enter your email"
+                Keyboard="Email" />
+
+            <Label Text="Phone number" />
+            <Entry
+                x:Name="PhoneEntry"
+                Placeholder="Enter your phone number use country code "
+                Keyboard="Telephone" />
+
+            <Label Text="Password" />
+            <Entry
+                x:Name="PasswordEntry"
+                Placeholder="Create a password"
+                IsPassword="True" />
+
+            <Label Text="Confirm password" />
+            <Entry
+                x:Name="ConfirmPasswordEntry"
+                Placeholder="Enter your password again"
+                IsPassword="True" />
+
+            <Button
+                Text="Create account"
+                BackgroundColor="#183B32"
+                TextColor="White"
+                CornerRadius="10"
+                HeightRequest="52"
+                Clicked="OnRegisterClicked" />
+
+            <Label
+                Text="Already have an account? Sign in"
+                TextColor="#183B32"
+                HorizontalOptions="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer
+                        Tapped="OnLoginTapped" />
+                </Label.GestureRecognizers>
+            </Label>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

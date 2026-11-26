@@ -1,0 +1,29 @@
+# .NET build output
+**/bin/
+**/obj/
+
+# IDE files
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Application configuration and secrets
+**/appsettings*.json
+**/secrets.json
+**/.env
+**/.env.*
+
+# Certificates and keys
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
