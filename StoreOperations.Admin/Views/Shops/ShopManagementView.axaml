@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
              xmlns:models="using:StoreOperations.Admin.Models"
              x:Class="StoreOperations.Admin.Views.Shops.ShopManagementView"
@@ -14,15 +14,6 @@
     </UserControl.Styles>
     <ScrollViewer>
         <StackPanel Margin="28" Spacing="20">
-
-            <StackPanel Spacing="5">
-                <TextBlock Text="Shop Management"
-                           FontSize="26"
-                           FontWeight="Bold"/>
-
-                <TextBlock Text="Manage your physical store branches and their locations."
-                           Foreground="#667085"/>
-            </StackPanel>
 
             <!-- Summary -->
             <UniformGrid Columns="3" Rows="1">
@@ -56,7 +47,7 @@
                                FontSize="19"
                                FontWeight="SemiBold"/>
 
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto"
                           ColumnSpacing="16" RowSpacing="12">
 
                         <StackPanel Grid.Row="0" Grid.Column="0" Spacing="5">
@@ -85,40 +76,30 @@
                         </StackPanel>
 
                         <StackPanel Grid.Row="2" Grid.Column="1" Spacing="5">
-                            <TextBlock Text="Manager Name (Optional)"/>
-                            <TextBox Text="{Binding ManagerName}"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Row="3" Grid.Column="0" Spacing="5">
                             <TextBlock Text="Latitude"/>
                             <TextBox Text="{Binding Latitude}"/>
                         </StackPanel>
 
-                        <StackPanel Grid.Row="3" Grid.Column="1" Spacing="5">
+                        <StackPanel Grid.Row="3" Grid.Column="0" Spacing="5">
                             <TextBlock Text="Longitude"/>
                             <TextBox Text="{Binding Longitude}"/>
                         </StackPanel>
 
-                        <CheckBox Grid.Row="4" Grid.Column="0"
+                        <CheckBox Grid.Row="3" Grid.Column="1"
                                   Content="Shop is active"
                                   IsChecked="{Binding IsActive}"/>
 
                     </Grid>
 
-                    <TextBlock Text="GPS coordinates can be entered manually. Interactive map selection will be added separately."
-                               Foreground="#667085"
-                               TextWrapping="Wrap"/>
+                    
 
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button Content="Save Shop"
+
+                        <Button Background="#2563EB" Foreground="#FFFFFF" BorderBrush="#1D4ED8" BorderThickness="1" MinHeight="44" Content="Add Shop"
                                 Command="{Binding SaveShopCommand}"
                                 Padding="20,10"/>
 
-                        <Button Content="New Shop"
-                                Command="{Binding NewShopCommand}"
-                                Padding="20,10"/>
-
-                        <Button Content="Refresh"
+                        <Button Background="#2563EB" Foreground="#FFFFFF" BorderBrush="#1D4ED8" BorderThickness="1" MinHeight="44" Content="Refresh"
                                 Command="{Binding LoadShopsCommand}"
                                 Padding="20,10"/>
                     </StackPanel>
@@ -162,9 +143,6 @@
                                             <TextBlock Text="{Binding County}"
                                                        Foreground="#667085"/>
 
-                                            <TextBlock Text="{Binding ManagerName}"
-                                                       Foreground="#667085"/>
-
                                             <TextBlock Text="{Binding IsActive, StringFormat='Active: {0}'}"
                                                        Foreground="#667085"/>
                                         </StackPanel>
@@ -174,12 +152,12 @@
                                                     Spacing="8"
                                                     VerticalAlignment="Center">
 
-                                            <Button Content="Edit"
+                                            <Button Background="#2563EB" Foreground="#FFFFFF" BorderBrush="#1D4ED8" BorderThickness="1" MinHeight="44" Content="Edit"
                                                     Command="{Binding $parent[ItemsControl].DataContext.EditShopCommand}"
                                                     CommandParameter="{Binding}"
                                                     Padding="12,7"/>
 
-                                            <Button Content="Deactivate"
+                                            <Button Background="#2563EB" Foreground="#FFFFFF" BorderBrush="#1D4ED8" BorderThickness="1" MinHeight="44" Content="Deactivate"
                                                     Command="{Binding $parent[ItemsControl].DataContext.DeactivateShopCommand}"
                                                     CommandParameter="{Binding}"
                                                     Padding="12,7"/>

@@ -1453,6 +1453,29 @@ app.MapPut("/api/admin/employees/{id}/reject", async (
 })
 .RequireAuthorization("AdminOnly");
 
+
+// GET: List active shops for authenticated mobile users.
+app.MapGet("/api/shops", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var shops = await dbContext.Shops
+        .AsNoTracking()
+        .Where(shop => shop.IsActive)
+        .OrderBy(shop => shop.Name)
+        .Select(shop => new
+        {
+            id = shop.Id,
+            name = shop.Name,
+            code = shop.Code,
+            latitude = shop.Latitude,
+            longitude = shop.Longitude
+        })
+        .ToListAsync();
+
+    return Results.Ok(shops);
+})
+.RequireAuthorization();
+
 // GET: List all shops (Admin only).
 app.MapGet("/api/admin/shops", async (
         StoreOperationsDbContext dbContext) =>

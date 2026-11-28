@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="StoreOperations.Mobile.Views.EmployeeDashboardPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Dashboard"
+    BackgroundColor="{AppThemeBinding Light=#F5F6FA, Dark=#121212}">
+
+    <Grid Padding="24"
+          RowDefinitions="Auto,Auto,*"
+          RowSpacing="20">
+
+        <VerticalStackLayout Spacing="6">
+            <Label
+                Text="Employee Dashboard"
+                FontSize="27"
+                FontAttributes="Bold"
+                TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+
+            <Label
+                Text="Choose an operation to continue."
+                FontSize="15"
+                TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
+        </VerticalStackLayout>
+
+        <VerticalStackLayout
+            Grid.Row="1"
+            Spacing="16"
+            VerticalOptions="Start">
+
+            <Button
+                Text="Stock Count"
+                FontSize="18"
+                FontAttributes="Bold"
+                HeightRequest="75"
+                CornerRadius="14"
+                BackgroundColor="#2457C5"
+                TextColor="White"
+                Clicked="OnStockCountClicked" />
+
+            <Button
+                Text="Stock Replenishment"
+                FontSize="18"
+                FontAttributes="Bold"
+                HeightRequest="75"
+                CornerRadius="14"
+                BackgroundColor="#16845B"
+                TextColor="White"
+                Clicked="OnStockReplenishmentClicked" />
+
+        </VerticalStackLayout>
+
+    </Grid>
+</ContentPage>

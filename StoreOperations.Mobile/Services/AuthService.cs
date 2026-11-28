@@ -1,4 +1,4 @@
-
+using System.Net.Http.Headers;    
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -153,7 +153,22 @@ public class AuthService
         return result?.Message ??
                "Password reset successfully. You can now sign in.";
     }
+    public async Task<HttpResponseMessage> SendAuthenticatedAsync(
+        HttpRequestMessage request)
+    {
+        var token = await GetAccessTokenAsync();
 
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new InvalidOperationException(
+                "You must sign in before accessing this feature.");
+        }
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", token);
+
+        return await _httpClient.SendAsync(request);
+    }
     public async Task<string?> GetAccessTokenAsync()
     {
         return await SecureStorage.Default.GetAsync(TokenKey);

@@ -18,6 +18,8 @@ public static class MauiProgram
         });
 
         builder.Services.AddSingleton<AuthService>();
+        builder.Services.AddSingleton<ShopService>();
+        builder.Services.AddSingleton<ShopLocationService>();
 
 #if DEBUG
         builder.Logging.AddDebug();

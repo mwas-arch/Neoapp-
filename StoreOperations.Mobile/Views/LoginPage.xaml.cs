@@ -54,6 +54,9 @@ public partial class LoginPage : ContentPage
                 "Login successful",
                 $"Welcome, {result.User.FullName}!",
                 "Continue");
+
+            await Shell.Current.GoToAsync(
+                nameof(ShopSelectionPage));
         }
         catch (InvalidOperationException ex)
         {

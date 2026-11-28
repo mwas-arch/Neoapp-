@@ -21,17 +21,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var gtk = WebViewAdapterInfo.GetAdapterInfo(
-                WebViewAdapterType.WebKitGtk);
-
-            var wpe = WebViewAdapterInfo.GetAdapterInfo(
-                WebViewAdapterType.WpeWebKit);
-
-            Console.WriteLine($"WebKitGTK installed: {gtk.IsInstalled}");
-            Console.WriteLine($"WebKitGTK reason: {gtk.UnavailableReason}");
-
-            Console.WriteLine($"WPE WebKit installed: {wpe.IsInstalled}");
-            Console.WriteLine($"WPE WebKit reason: {wpe.UnavailableReason}");
+            
             var httpClient = new HttpClient
             {
                 BaseAddress = new Uri(ApiConfiguration.BaseUrl)
