@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using StoreOperations.Mobile.Services;
+using StoreOperations.Mobile.Models.Submissions;
 
 namespace StoreOperations.Mobile;
 
@@ -20,6 +21,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<AuthService>();
         builder.Services.AddSingleton<ShopService>();
         builder.Services.AddSingleton<ShopLocationService>();
+        builder.Services.AddSingleton<DailySubmissionDraft>();
+        builder.Services.AddSingleton<DailySubmissionService>();
 
 #if DEBUG
         builder.Logging.AddDebug();

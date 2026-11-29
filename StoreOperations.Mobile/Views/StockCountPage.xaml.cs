@@ -1,10 +1,26 @@
+
+using Microsoft.Extensions.DependencyInjection;
+using StoreOperations.Mobile.Models.Submissions;
+
 namespace StoreOperations.Mobile.Views;
 
 public partial class StockCountPage : ContentPage
 {
+    private readonly DailySubmissionDraft _draft;
+
     public StockCountPage()
     {
         InitializeComponent();
+
+        var services = Application.Current?
+            .Handler?
+            .MauiContext?
+            .Services
+            ?? throw new InvalidOperationException(
+                "Application services are not available.");
+
+        _draft = services.GetRequiredService<DailySubmissionDraft>();
+
         ShowTab("BulkWater");
     }
 
@@ -47,7 +63,8 @@ public partial class StockCountPage : ContentPage
         => ShowTab("EmptyBottles");
 
     private bool IsValidQuantity(string? value)
-        => decimal.TryParse(value, out decimal quantity) && quantity >= 0;
+        => decimal.TryParse(value, out decimal quantity)
+           && quantity >= 0;
 
     private bool IsAllStockCompleted()
     {
@@ -74,9 +91,27 @@ public partial class StockCountPage : ContentPage
             return;
         }
 
-        await Shell.Current.GoToAsync(nameof(ExpenseRecordingPage));
+        
+
+        _draft.MeterReading =
+            decimal.Parse(MeterReadingEntry.Text!);
+
+        _draft.CapsQuantity =
+            decimal.Parse(CapsQuantityEntry.Text!);
+
+        _draft.BottledWaterQuantity =
+            decimal.Parse(BottledWaterQuantityEntry.Text!);
+
+        _draft.EmptyBottlesQuantity =
+            decimal.Parse(EmptyBottlesQuantityEntry.Text!);
+
+        await Shell.Current.GoToAsync(
+            nameof(ExpenseRecordingPage));
     }
-    private void OnStockInputChanged(object? sender, TextChangedEventArgs e)
+
+    private void OnStockInputChanged(
+        object? sender,
+        TextChangedEventArgs e)
     {
         UpdateNextButton();
     }

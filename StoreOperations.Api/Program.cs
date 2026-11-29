@@ -20,6 +20,8 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Net.Mail;
 using Microsoft.EntityFrameworkCore.Storage;
+using StoreOperations.Api.Contracts.Submissions;
+using StoreOperations.Domain.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -1717,6 +1719,137 @@ app.MapDelete("/api/admin/shops/{id:guid}", async (
         });
     })
     .RequireAuthorization("AdminOnly");
+
+
+
+// POST: Create or update a shop's daily submission.
+app.MapPost("/api/daily-shop-records", async (
+    DailySubmissionRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    // Validate the authenticated employee.
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    // Validate submitted values.
+    if (request.ShopId == Guid.Empty ||
+        request.MeterReading < 0 ||
+        request.CapsQuantity < 0 ||
+        request.BottledWaterQuantity < 0 ||
+        request.EmptyBottlesQuantity < 0 ||
+        request.ExpenseAmount < 0 ||
+        request.PaybillSales < 0 ||
+        request.CashSales < 0 ||
+        string.IsNullOrWhiteSpace(request.ExpenseDescription) ||
+        request.ExpenseDescription.Length > 250)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid submission details."
+        });
+    }
+
+    // Confirm that the selected shop exists and is active.
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    // Determine today's date using Kenya local time.
+    TimeZoneInfo kenyaTimeZone;
+
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var submittedAtUtc = DateTime.UtcNow;
+
+    var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+        submittedAtUtc,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaDateTime);
+
+    // Find today's existing record for this shop.
+    var record = await dbContext.DailyShopRecords
+        .FirstOrDefaultAsync(record =>
+            record.ShopId == request.ShopId &&
+            record.BusinessDate == businessDate);
+
+    var isNewRecord = record is null;
+
+    if (record is null)
+    {
+        record = new DailyShopRecord
+        {
+            ShopId = request.ShopId,
+            BusinessDate = businessDate
+        };
+
+        dbContext.DailyShopRecords.Add(record);
+    }
+
+    // Update all submitted values.
+    record.SubmittedByUserId = userId;
+    record.SubmittedAtUtc = submittedAtUtc;
+
+    record.MeterReading = request.MeterReading;
+    record.CapsQuantity = request.CapsQuantity;
+    record.BottledWaterQuantity = request.BottledWaterQuantity;
+    record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
+
+    record.ExpenseDescription =
+        request.ExpenseDescription.Trim();
+
+    record.ExpenseAmount = request.ExpenseAmount;
+
+    record.PaybillSales = request.PaybillSales;
+    record.CashSales = request.CashSales;
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = isNewRecord
+            ? "Daily submission saved successfully."
+            : "Daily submission updated successfully.",
+        recordId = record.Id,
+        shopId = record.ShopId,
+        shopName = shop.Name,
+        businessDate = record.BusinessDate,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+        totalSales = record.TotalSales,
+        netSales = record.NetSales,
+        isNewRecord
+    });
+})
+.RequireAuthorization();
+
 app.Run();
 
 public record FirstAdminRegistrationRequest(

@@ -1,4 +1,4 @@
-
+using StoreOperations.Mobile.Models.Submissions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.Devices.Sensors;
 using StoreOperations.Mobile.Models.Shops;
@@ -7,7 +7,7 @@ using StoreOperations.Mobile.Services;
 namespace StoreOperations.Mobile.Views;
 
 public partial class ShopSelectionPage : ContentPage
-{
+{       private readonly DailySubmissionDraft _submissionDraft;
     private readonly ShopService _shopService;
     private readonly ShopLocationService _locationService;
 
@@ -27,6 +27,7 @@ public partial class ShopSelectionPage : ContentPage
 
         _shopService = services.GetRequiredService<ShopService>();
         _locationService = services.GetRequiredService<ShopLocationService>();
+        _submissionDraft = services.GetRequiredService<DailySubmissionDraft>();
     }
 
     protected override async void OnAppearing()
@@ -124,6 +125,10 @@ public partial class ShopSelectionPage : ContentPage
                 selectedShop.Name + ".",
                 "Continue");
             
+            _submissionDraft.Reset();
+            _submissionDraft.ShopId = selectedShop.Id;
+            _submissionDraft.ShopName = selectedShop.Name;
+
             await Shell.Current.GoToAsync(
                 nameof(EmployeeDashboardPage));
         }

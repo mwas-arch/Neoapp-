@@ -62,12 +62,13 @@
                 TextColor="#2457C5" />
 
             <Button
-                Text="Continue"
+                x:Name="SubmitButton"
+                Text="Submit Daily Report"
                 BackgroundColor="#2457C5"
                 TextColor="White"
                 CornerRadius="12"
                 HeightRequest="52"
-                Clicked="OnContinueClicked" />
+                Clicked="OnSubmitClicked" />
 
         </VerticalStackLayout>
     </ScrollView>

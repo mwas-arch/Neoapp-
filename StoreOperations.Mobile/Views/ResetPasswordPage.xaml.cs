@@ -1,4 +1,3 @@
-
 using Microsoft.Extensions.DependencyInjection;
 using StoreOperations.Mobile.Models.Auth;
 using StoreOperations.Mobile.Services;
