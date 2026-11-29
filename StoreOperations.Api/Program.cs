@@ -1722,6 +1722,90 @@ app.MapDelete("/api/admin/shops/{id:guid}", async (
 
 
 
+
+// DELETE: Permanently delete a shop only when it has no daily records.
+app.MapDelete("/api/admin/shops/{id:guid}/permanent", async (
+    Guid id,
+    StoreOperationsDbContext dbContext) =>
+{
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop => shop.Id == id);
+
+    if (shop is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Shop not found."
+        });
+    }
+
+    var hasDailyRecords = await dbContext.DailyShopRecords
+        .AnyAsync(record => record.ShopId == id);
+
+    if (hasDailyRecords)
+    {
+        return Results.Conflict(new
+        {
+            message = "This shop has daily records and cannot be permanently deleted. Deactivate it instead to preserve its history."
+        });
+    }
+
+    dbContext.Shops.Remove(shop);
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = "Shop permanently deleted successfully.",
+        id
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+
+// GET: Retrieve daily shop records for the administrator.
+app.MapGet("/api/admin/daily-shop-records", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var records = await (
+        from record in dbContext.DailyShopRecords
+        join shop in dbContext.Shops
+            on record.ShopId equals shop.Id
+        join employee in dbContext.Users
+            on record.SubmittedByUserId equals employee.Id
+            into employeeGroup
+        from employee in employeeGroup.DefaultIfEmpty()
+        orderby record.BusinessDate descending,
+                record.SubmittedAtUtc descending
+        select new
+        {
+            record.Id,
+            record.ShopId,
+            ShopName = shop.Name,
+            record.BusinessDate,
+            SubmittedBy = employee == null
+                ? "Unknown"
+                : employee.FullName,
+            record.SubmittedAtUtc,
+            record.MeterReading,
+            record.CapsQuantity,
+            record.BottledWaterQuantity,
+            record.EmptyBottlesQuantity,
+            record.ExpenseDescription,
+            record.ExpenseAmount,
+            record.PaybillSales,
+            record.CashSales,
+            TotalSales = record.PaybillSales + record.CashSales,
+            NetSales = record.PaybillSales
+                + record.CashSales
+                - record.ExpenseAmount
+        }
+    ).ToListAsync();
+
+    return Results.Ok(records);
+})
+.RequireAuthorization("AdminOnly");
+
+
 // POST: Create or update a shop's daily submission.
 app.MapPost("/api/daily-shop-records", async (
     DailySubmissionRequest request,
@@ -1813,6 +1897,21 @@ app.MapPost("/api/daily-shop-records", async (
         dbContext.DailyShopRecords.Add(record);
     }
 
+    
+    
+    
+    
+    Console.WriteLine("=== DAILY SUBMISSION RECEIVED ===");
+    Console.WriteLine($"ShopId: {request.ShopId}");
+    Console.WriteLine($"MeterReading: {request.MeterReading}");
+    Console.WriteLine($"CapsQuantity: {request.CapsQuantity}");
+    Console.WriteLine($"BottledWaterQuantity: {request.BottledWaterQuantity}");
+    Console.WriteLine($"EmptyBottlesQuantity: {request.EmptyBottlesQuantity}");
+    Console.WriteLine($"ExpenseDescription: {request.ExpenseDescription}");
+    Console.WriteLine($"ExpenseAmount: {request.ExpenseAmount}");
+    Console.WriteLine($"PaybillSales: {request.PaybillSales}");
+    Console.WriteLine($"CashSales: {request.CashSales}");
+    Console.WriteLine("=================================");
     // Update all submitted values.
     record.SubmittedByUserId = userId;
     record.SubmittedAtUtc = submittedAtUtc;
