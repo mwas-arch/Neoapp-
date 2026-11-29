@@ -14,7 +14,7 @@ public static class MauiProgram
 
         builder.Services.AddSingleton(new HttpClient
         {
-            BaseAddress = new Uri("http://10.0.2.2:5080/")
+            BaseAddress = new Uri("http://127.0.0.1:5080/")
         });
 
         builder.Services.AddSingleton<AuthService>();

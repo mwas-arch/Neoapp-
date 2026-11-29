@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="StoreOperations.Mobile.Views.ExpenseRecordingPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Record Expenses"
+    BackgroundColor="#F5F6FA">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="18">
+
+            <Label
+                Text="Expense Recording"
+                FontSize="24"
+                FontAttributes="Bold"
+                TextColor="#172033" />
+
+            <Label
+                Text="Record the expenses incurred during this stock count."
+                FontSize="14"
+                TextColor="Gray" />
+
+            <Label
+                Text="What was the expense?"
+                FontAttributes="Bold"
+                TextColor="#172033" />
+
+            <Editor
+                x:Name="ExpenseDescriptionEntry"
+                Placeholder="Enter expense description"
+                AutoSize="TextChanges"
+                MinimumHeightRequest="100"
+                BackgroundColor="White"
+                TextColor="#172033" />
+
+            <Label
+                Text="Amount (KES)"
+                FontAttributes="Bold"
+                TextColor="#172033" />
+
+            <Entry
+                x:Name="ExpenseAmountEntry"
+                Placeholder="Enter amount"
+                Keyboard="Numeric"
+                BackgroundColor="White"
+                TextColor="#172033" />
+
+            <Button
+                Text="Continue"
+                BackgroundColor="#2457C5"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="52"
+                Clicked="OnContinueClicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

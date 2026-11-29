@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="StoreOperations.Mobile.Views.DailySalesPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Daily Sales"
+    BackgroundColor="#F5F6FA">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="18">
+
+            <Label
+                Text="Daily Sales Recording"
+                FontSize="24"
+                FontAttributes="Bold"
+                TextColor="#172033" />
+
+            <Label
+                Text="Enter the total sales collected today."
+                FontSize="14"
+                TextColor="Gray" />
+
+            <Label
+                Text="Amount received through Paybill (KES)"
+                FontAttributes="Bold"
+                TextColor="#172033" />
+
+            <Entry
+                x:Name="PaybillSalesEntry"
+                Placeholder="Enter Paybill sales"
+                Keyboard="Numeric"
+                BackgroundColor="White"
+                TextColor="#172033"
+                TextChanged="OnSalesAmountChanged" />
+
+            <Label
+                Text="Amount received in Cash (KES)"
+                FontAttributes="Bold"
+                TextColor="#172033" />
+
+            <Entry
+                x:Name="CashSalesEntry"
+                Placeholder="Enter cash sales"
+                Keyboard="Numeric"
+                BackgroundColor="White"
+                TextColor="#172033"
+                TextChanged="OnSalesAmountChanged" />
+
+            <BoxView HeightRequest="1" Color="#D5D9E2" />
+
+            <Label
+                Text="Total Sales"
+                FontAttributes="Bold"
+                FontSize="16"
+                TextColor="#172033" />
+
+            <Label
+                x:Name="TotalSalesLabel"
+                Text="KES 0.00"
+                FontSize="26"
+                FontAttributes="Bold"
+                TextColor="#2457C5" />
+
+            <Button
+                Text="Continue"
+                BackgroundColor="#2457C5"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="52"
+                Clicked="OnContinueClicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

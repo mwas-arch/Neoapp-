@@ -9,10 +9,7 @@ public partial class EmployeeDashboardPage : ContentPage
 
     private async void OnStockCountClicked(object? sender, EventArgs e)
     {
-        await DisplayAlertAsync(
-            "Stock Count",
-            "Stock Count functionality will be implemented next.",
-            "OK");
+        await Shell.Current.GoToAsync(nameof(StockCountPage));
     }
 
     private async void OnStockReplenishmentClicked(
