@@ -31,6 +31,9 @@ public partial class AppShell : Shell
             nameof(StockCountPage),
             typeof(StockCountPage));
         Routing.RegisterRoute(
+            nameof(StockReplenishmentPage),
+            typeof(StockReplenishmentPage));
+        Routing.RegisterRoute(
             nameof(ExpenseRecordingPage),
             typeof(ExpenseRecordingPage));
         Routing.RegisterRoute(

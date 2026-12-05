@@ -19,6 +19,9 @@ public class StoreOperationsDbContext
     public DbSet<DailyShopRecord> DailyShopRecords
         => Set<DailyShopRecord>();
 
+    public DbSet<StockReplenishmentRecord> StockReplenishmentRecords
+        => Set<StockReplenishmentRecord>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -91,5 +94,68 @@ public class StoreOperationsDbContext
         builder.Entity<DailyShopRecord>()
             .Property(record => record.CashSales)
             .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .HasOne(record => record.Shop)
+            .WithMany()
+            .HasForeignKey(record => record.ShopId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(record => record.SubmittedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.BulkWaterLitres)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.CapsQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.BottledWaterQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottlesQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.BulkWaterBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.CapsBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.BottledWaterBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottlesBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.BulkWaterBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.CapsBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.BottledWaterBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottlesBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .HasIndex(record => new { record.ShopId, record.SubmittedAtUtc });
     }
 }

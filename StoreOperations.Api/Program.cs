@@ -1949,6 +1949,125 @@ app.MapPost("/api/daily-shop-records", async (
 })
 .RequireAuthorization();
 
+// POST: Submit a new stock replenishment delivery.
+app.MapPost("/api/stock-replenishments", async (
+    StockReplenishmentRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    // Validate the authenticated employee.
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    // Validate quantities and shop selection.
+    if (request.ShopId == Guid.Empty ||
+        request.BulkWaterLitres < 0 ||
+        request.CapsQuantity < 0 ||
+        request.BottledWaterQuantity < 0 ||
+        request.EmptyBottlesQuantity < 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid replenishment details."
+        });
+    }
+
+    // At least one product must be received.
+    if (request.BulkWaterLitres == 0 &&
+        request.CapsQuantity == 0 &&
+        request.BottledWaterQuantity == 0 &&
+        request.EmptyBottlesQuantity == 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Enter a positive quantity for at least one product."
+        });
+    }
+
+    // Confirm that the selected shop exists and is active.
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    // Generate one unique delivery ID and use it to create
+    // traceable batch numbers for each product received.
+    var recordId = Guid.NewGuid();
+    var submittedAtUtc = DateTime.UtcNow;
+    var batchDate = submittedAtUtc.ToString("yyyyMMdd");
+
+    var record = new StockReplenishmentRecord
+    {
+        Id = recordId,
+        ShopId = shop.Id,
+        SubmittedByUserId = userId,
+        SubmittedAtUtc = submittedAtUtc,
+
+        BulkWaterLitres = request.BulkWaterLitres,
+        BulkWaterBatchNumber = request.BulkWaterLitres > 0
+            ? $"BW-{batchDate}-{recordId:N}"
+            : null,
+
+        CapsQuantity = request.CapsQuantity,
+        CapsBatchNumber = request.CapsQuantity > 0
+            ? $"CAP-{batchDate}-{recordId:N}"
+            : null,
+
+        BottledWaterQuantity = request.BottledWaterQuantity,
+        BottledWaterBatchNumber = request.BottledWaterQuantity > 0
+            ? $"BOT-{batchDate}-{recordId:N}"
+            : null,
+
+        EmptyBottlesQuantity = request.EmptyBottlesQuantity,
+        EmptyBottlesBatchNumber = request.EmptyBottlesQuantity > 0
+            ? $"EB-{batchDate}-{recordId:N}"
+            : null
+
+        // Buying prices are intentionally left null.
+        // The administrator enters them separately.
+    };
+
+    dbContext.StockReplenishmentRecords.Add(record);
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = "Stock replenishment submitted successfully.",
+        recordId = record.Id,
+        shopId = shop.Id,
+        shopName = shop.Name,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+
+        bulkWaterLitres = record.BulkWaterLitres,
+        bulkWaterBatchNumber = record.BulkWaterBatchNumber,
+        capsQuantity = record.CapsQuantity,
+        capsBatchNumber = record.CapsBatchNumber,
+        bottledWaterQuantity = record.BottledWaterQuantity,
+        bottledWaterBatchNumber = record.BottledWaterBatchNumber,
+        emptyBottlesQuantity = record.EmptyBottlesQuantity,
+        emptyBottlesBatchNumber = record.EmptyBottlesBatchNumber
+    });
+})
+.RequireAuthorization();
+
 app.Run();
 
 public record FirstAdminRegistrationRequest(

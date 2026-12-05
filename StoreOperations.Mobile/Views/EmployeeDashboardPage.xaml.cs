@@ -16,9 +16,6 @@ public partial class EmployeeDashboardPage : ContentPage
         object? sender,
         EventArgs e)
     {
-        await DisplayAlertAsync(
-            "Stock Replenishment",
-            "Stock Replenishment functionality will be implemented next.",
-            "OK");
+        await Shell.Current.GoToAsync(nameof(StockReplenishmentPage));
     }
 }

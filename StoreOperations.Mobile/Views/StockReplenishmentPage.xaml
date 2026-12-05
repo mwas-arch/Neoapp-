@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="StoreOperations.Mobile.Views.StockReplenishmentPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Stock Replenishment"
+    BackgroundColor="{AppThemeBinding Light=#F5F6FA, Dark=#121212}">
+
+    <Grid Padding="20"
+          RowDefinitions="*,Auto"
+          RowSpacing="16">
+
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Spacing="18">
+
+                <Label
+                    Text="Record Stock Delivery"
+                    FontSize="25"
+                    FontAttributes="Bold"
+                    TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+
+                <Label
+                    x:Name="ShopNameLabel"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    TextColor="#2457C5" />
+
+                <Label
+                    Text="Enter the quantities received and their batch numbers. Leave products not received at zero."
+                    FontSize="14"
+                    TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
+
+                <!-- Bulk Water -->
+                <Border
+                    Padding="16"
+                    Stroke="#D5DAE3"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12">
+
+                    <VerticalStackLayout Spacing="10">
+                        <Label
+                            Text="Bulk Water"
+                            FontSize="19"
+                            FontAttributes="Bold"
+                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+
+                        <Label Text="Quantity received (litres)"
+                               FontAttributes="Bold" />
+
+                        <Entry
+                            x:Name="BulkWaterQuantityEntry"
+                            Placeholder="Enter litres received"
+                            Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Caps -->
+                <Border
+                    Padding="16"
+                    Stroke="#D5DAE3"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12">
+
+                    <VerticalStackLayout Spacing="10">
+                        <Label
+                            Text="Caps"
+                            FontSize="19"
+                            FontAttributes="Bold"
+                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+
+                        <Label Text="Quantity received"
+                               FontAttributes="Bold" />
+
+                        <Entry
+                            x:Name="CapsQuantityEntry"
+                            Placeholder="Enter caps quantity"
+                            Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Bottled Water -->
+                <Border
+                    Padding="16"
+                    Stroke="#D5DAE3"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12">
+
+                    <VerticalStackLayout Spacing="10">
+                        <Label
+                            Text="Bottled Water"
+                            FontSize="19"
+                            FontAttributes="Bold"
+                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+
+                        <Label Text="Quantity received"
+                               FontAttributes="Bold" />
+
+                        <Entry
+                            x:Name="BottledWaterQuantityEntry"
+                            Placeholder="Enter bottled water quantity"
+                            Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Empty Bottles -->
+                <Border
+                    Padding="16"
+                    Stroke="#D5DAE3"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12">
+
+                    <VerticalStackLayout Spacing="10">
+                        <Label
+                            Text="Empty Bottles"
+                            FontSize="19"
+                            FontAttributes="Bold"
+                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+
+                        <Label Text="Quantity received"
+                               FontAttributes="Bold" />
+
+                        <Entry
+                            x:Name="EmptyBottlesQuantityEntry"
+                            Placeholder="Enter empty bottles quantity"
+                            Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Button
+            x:Name="SubmitButton"
+            Grid.Row="1"
+            Text="Submit Stock Replenishment"
+            HeightRequest="55"
+            BackgroundColor="#16845B"
+            TextColor="White"
+            FontAttributes="Bold"
+            CornerRadius="12"
+            Clicked="OnSubmitClicked" />
+
+    </Grid>
+</ContentPage>
