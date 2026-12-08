@@ -397,6 +397,51 @@ namespace StoreOperations.Infrastructure.Data.Migrations
                     b.ToTable("StockCountRecords");
                 });
 
+            modelBuilder.Entity("StoreOperations.Domain.Entities.StockOutEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("BottledWaterQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("CapsQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("EmptyBottlesQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StockCountRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubmittedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockCountRecordId");
+
+                    b.HasIndex("SubmittedByUserId");
+
+                    b.HasIndex("ShopId", "SubmittedAtUtc");
+
+                    b.ToTable("StockOutEvents");
+                });
+
             modelBuilder.Entity("StoreOperations.Domain.Entities.StockReplenishmentRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -657,6 +702,31 @@ namespace StoreOperations.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Shop");
+                });
+
+            modelBuilder.Entity("StoreOperations.Domain.Entities.StockOutEvent", b =>
+                {
+                    b.HasOne("StoreOperations.Domain.Entities.Shop", "Shop")
+                        .WithMany()
+                        .HasForeignKey("ShopId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StoreOperations.Domain.Entities.StockCountRecord", "StockCountRecord")
+                        .WithMany()
+                        .HasForeignKey("StockCountRecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StoreOperations.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SubmittedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Shop");
+
+                    b.Navigation("StockCountRecord");
                 });
 
             modelBuilder.Entity("StoreOperations.Domain.Entities.StockReplenishmentRecord", b =>

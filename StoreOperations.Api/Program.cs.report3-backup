@@ -1,0 +1,2899 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using StoreOperations.Api.Contracts.Auth;
+using StoreOperations.Api.Services;
+using StoreOperations.Infrastructure.Data;
+using StoreOperations.Infrastructure.Identity;
+using System.ComponentModel.DataAnnotations;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using PhoneNumbers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using StoreOperations.Api.Services.Authentication;
+using Microsoft.AspNetCore.WebUtilities;
+using System.Net;
+using System.Data;
+using System.Security.Cryptography;
+using System.Net.Mail;
+using Microsoft.EntityFrameworkCore.Storage;
+using StoreOperations.Api.Contracts.Submissions;
+using StoreOperations.Domain.Entities;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("JWT signing key is not configured.");
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+    ?? throw new InvalidOperationException("JWT issuer is not configured.");
+
+var jwtAudience = builder.Configuration["Jwt:Audience"]
+    ?? throw new InvalidOperationException("JWT audience is not configured.");
+
+var signingKey = new SymmetricSecurityKey(
+    Encoding.UTF8.GetBytes(jwtKey));
+
+
+// Rate limiting configuration
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("registration", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("first-admin", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("resend-confirmation", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("forgot-password", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.AddPolicy("login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
+// Database connection
+var connectionString = builder.Configuration
+    .GetConnectionString("StoreOperations")
+    ?? throw new InvalidOperationException(
+        "The StoreOperations connection string was not configured.");
+
+// Entity Framework Core
+builder.Services.AddDbContext<StoreOperationsDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+// Authentication and Data Protection
+
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme =
+            JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme =
+            JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = signingKey,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+    });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+    {
+        policy.RequireRole("Admin");
+    });
+});
+
+builder.Services.AddDataProtection();
+
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+{
+    options.TokenLifespan = TimeSpan.FromHours(24);
+});
+builder.Services.Configure<PasswordResetTokenProviderOptions>(options =>
+{
+    options.TokenLifespan = TimeSpan.FromHours(1);
+});
+
+// ASP.NET Core Identity
+builder.Services
+    .AddIdentityCore<ApplicationUser>(options =>
+    {options.Tokens.PasswordResetTokenProvider = "PasswordReset";
+        options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedEmail = true;
+
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan =
+            TimeSpan.FromMinutes(15);
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<StoreOperationsDbContext>()
+    .AddDefaultTokenProviders()
+    .AddTokenProvider<PasswordResetTokenProvider>("PasswordReset")
+    .AddSignInManager();
+
+// OpenAPI
+builder.Services.AddOpenApi();
+
+// SMTP configuration
+builder.Services.Configure<SmtpSettings>(
+    builder.Configuration.GetSection("Email:Smtp"));
+
+// Email service
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+
+var app = builder.Build();
+
+// OpenAPI development configuration
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+
+// Employee registration
+app.MapPost("/api/auth/register", async (
+    RegisterRequest request,
+    [Microsoft.AspNetCore.Mvc.FromServices]
+    UserManager<ApplicationUser> userManager,
+    [Microsoft.AspNetCore.Mvc.FromServices]
+    IEmailService emailService,
+    IConfiguration configuration) =>
+{
+    var validationResults = new List<ValidationResult>();
+    var validationContext = new ValidationContext(request);
+
+    var isValid = Validator.TryValidateObject(
+        request,
+        validationContext,
+        validationResults,
+        validateAllProperties: true);
+
+    if (!isValid)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Registration details are invalid.",
+            errors = validationResults
+                .Select(error => error.ErrorMessage)
+                .ToArray()
+        });
+    }
+
+    if (string.IsNullOrWhiteSpace(request.FullName) ||
+        string.IsNullOrWhiteSpace(request.Email) ||
+        string.IsNullOrWhiteSpace(request.PhoneNumber) ||
+        string.IsNullOrWhiteSpace(request.Password) ||
+        string.IsNullOrWhiteSpace(request.ConfirmPassword))
+    {
+        return Results.BadRequest(new
+        {
+            message = "All registration fields are required."
+        });
+    }
+
+    var email = request.Email.Trim().ToLowerInvariant();
+
+    if (request.Password != request.ConfirmPassword)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Passwords do not match."
+        });
+    }
+
+    if (!System.Net.Mail.MailAddress.TryCreate(email, out var address) ||
+        !string.Equals(
+            address.Address,
+            email,
+            StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide a valid email address."
+        });
+    }
+
+    var existingEmailUser =
+        await userManager.FindByEmailAsync(email);
+
+    if (existingEmailUser is not null)
+    {
+        return Results.Conflict(new
+        {
+            message = "This email address is already registered."
+        });
+    }
+
+    var phoneUtil = PhoneNumberUtil.GetInstance();
+
+    var parsedPhone = phoneUtil.Parse(
+        request.PhoneNumber,
+        null);
+
+    var normalizedPhone = phoneUtil.Format(
+        parsedPhone,
+        PhoneNumberFormat.E164);
+
+    var existingPhoneUser = await userManager.Users
+        .FirstOrDefaultAsync(user =>
+            user.PhoneNumber == normalizedPhone);
+
+    if (existingPhoneUser is not null)
+    {
+        return Results.Conflict(new
+        {
+            message = "This phone number is already registered."
+        });
+    }
+
+    var user = new ApplicationUser
+    {
+        UserName = email,
+        Email = email,
+        PhoneNumber = normalizedPhone,
+        FullName = request.FullName.Trim(),
+        ApprovalStatus = EmployeeApprovalStatus.Pending
+    };
+
+    var result = await userManager.CreateAsync(
+        user,
+        request.Password);
+
+    if (!result.Succeeded)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Registration could not be completed.",
+            errors = result.Errors.Select(error => error.Description)
+        });
+    }
+
+    var token =
+        await userManager.GenerateEmailConfirmationTokenAsync(user);
+
+    var encodedToken =
+        Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(
+            System.Text.Encoding.UTF8.GetBytes(token));
+
+    var baseUrl = configuration["App:BaseUrl"]
+        ?? throw new InvalidOperationException(
+            "App:BaseUrl is not configured.");
+
+    var confirmationLink =
+        $"{baseUrl}/api/auth/confirm-email" +
+        $"?userId={Uri.EscapeDataString(user.Id)}" +
+        $"&token={Uri.EscapeDataString(encodedToken)}";
+
+    var safeName =
+        System.Net.WebUtility.HtmlEncode(user.FullName);
+
+    var safeLink =
+        System.Net.WebUtility.HtmlEncode(confirmationLink);
+
+    var htmlBody = $"""
+        <h2>Verify your StoreOperations email</h2>
+        <p>Hello {safeName},</p>
+        <p>Please click the link below to verify your email address:</p>
+        <p><a href="{safeLink}">Verify email address</a></p>
+        <p>If you did not create this account, you can ignore this email.</p>
+        """;
+
+    await emailService.SendEmailAsync(
+        user.Email!,
+        "Verify your StoreOperations email",
+        htmlBody);
+
+    return Results.Created(
+        "/api/auth/register",
+        new
+        {
+            message = "Account created. Email verification is the next step.",
+            email = user.Email,
+            approvalStatus = user.ApprovalStatus.ToString()
+        });
+})
+.RequireRateLimiting("registration");
+
+// GET: Display the email confirmation page.
+// This endpoint does NOT confirm the email.
+app.MapGet("/api/auth/confirm-email", async (
+    string userId,
+    string token,
+    [Microsoft.AspNetCore.Mvc.FromServices]
+    UserManager<ApplicationUser> userManager) =>
+{
+    var user = await userManager.FindByIdAsync(userId);
+
+    if (user is null)
+    {
+        return Results.BadRequest("Invalid confirmation link.");
+    }
+
+    if (await userManager.IsEmailConfirmedAsync(user))
+    {
+        return Results.Content(
+            "<h2>Email already confirmed</h2>",
+            "text/html; charset=utf-8");
+    }
+
+    var safeUserId =
+        System.Net.WebUtility.HtmlEncode(userId);
+
+    var safeToken =
+        System.Net.WebUtility.HtmlEncode(token);
+
+    var html = $"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Confirm StoreOperations Email</title>
+        </head>
+        <body>
+            <h2>Confirm your email address</h2>
+            <p>Click the button below to confirm your email.</p>
+
+            <form method="post" action="/api/auth/confirm-email">
+                <input type="hidden" name="userId" value="{safeUserId}">
+                <input type="hidden" name="token" value="{safeToken}">
+                <button type="submit">Confirm Email</button>
+            </form>
+        </body>
+        </html>
+        """;
+    return Results.Content(
+        html,
+        "text/html; charset=utf-8");
+});
+
+// POST: Actually confirm the employee's email.
+app.MapPost("/api/auth/confirm-email", async (
+    HttpRequest request,
+    [Microsoft.AspNetCore.Mvc.FromServices]
+    UserManager<ApplicationUser> userManager) =>
+{
+    var form = await request.ReadFormAsync();
+
+    var userId = form["userId"].ToString();
+    var token = form["token"].ToString();
+
+    if (string.IsNullOrWhiteSpace(userId) ||
+        string.IsNullOrWhiteSpace(token))
+    {
+        return Results.BadRequest(
+            "Confirmation details are missing.");
+    }
+
+    var user = await userManager.FindByIdAsync(userId);
+
+    if (user is null)
+    {
+        return Results.BadRequest("Invalid confirmation link.");
+    }
+
+    if (await userManager.IsEmailConfirmedAsync(user))
+    {
+        return Results.BadRequest(
+            "This email address has already been confirmed.");
+    }
+
+    string decodedToken;
+
+    try
+    {
+        decodedToken =
+            System.Text.Encoding.UTF8.GetString(
+                Microsoft.AspNetCore.WebUtilities.WebEncoders
+                    .Base64UrlDecode(token));
+    }
+    catch (FormatException)
+    {
+        return Results.BadRequest(
+            "The confirmation link is invalid or expired.");
+    }
+
+    var result = await userManager.ConfirmEmailAsync(
+        user,
+        decodedToken);
+
+    if (!result.Succeeded)
+    {
+        return Results.BadRequest(
+            "The confirmation link is invalid or expired.");
+    }
+
+    return Results.Content(
+        """
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <title>Email Confirmed</title>
+        </head>
+        <body>
+            <h2>Email confirmed successfully!</h2>
+            <p>Your account is awaiting administrator approval.</p>
+        </body>
+        </html>
+        """,
+        "text/html; charset=utf-8");
+});
+
+// Resend email confirmation
+app.MapPost("/api/auth/resend-confirmation", async (
+    ResendConfirmationRequest request,
+    [Microsoft.AspNetCore.Mvc.FromServices]
+    UserManager<ApplicationUser> userManager,
+    [Microsoft.AspNetCore.Mvc.FromServices]
+    IEmailService emailService,
+    IConfiguration configuration) =>
+{
+    var user = await userManager.FindByEmailAsync(request.Email);
+
+    var response = new
+    {
+        message = "If the account exists and is not verified, a confirmation email will be sent."
+    };
+
+    if (user is null ||
+        await userManager.IsEmailConfirmedAsync(user))
+    {
+        return Results.Ok(response);
+    }
+
+    var token =
+        await userManager.GenerateEmailConfirmationTokenAsync(user);
+
+    var encodedToken =
+        Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(
+            System.Text.Encoding.UTF8.GetBytes(token));
+
+    var baseUrl = configuration["App:BaseUrl"]
+        ?? throw new InvalidOperationException(
+            "App:BaseUrl is not configured.");
+
+    var confirmationLink =
+        $"{baseUrl}/api/auth/confirm-email" +
+        $"?userId={Uri.EscapeDataString(user.Id)}" +
+        $"&token={Uri.EscapeDataString(encodedToken)}";
+
+    var safeName =
+        System.Net.WebUtility.HtmlEncode(user.FullName);
+
+    var safeLink =
+        System.Net.WebUtility.HtmlEncode(confirmationLink);
+
+    var htmlBody = $"""
+        <h2>Verify your StoreOperations email</h2>
+        <p>Hello {safeName},</p>
+        <p>Please click the link below to verify your email address:</p>
+        <p><a href="{safeLink}">Verify email address</a></p>
+        <p>If you did not request this email, you can ignore it.</p>
+        """;
+
+    await emailService.SendEmailAsync(
+        user.Email!,
+        "Verify your StoreOperations email",
+        htmlBody);
+    return Results.Ok(response);
+})
+.RequireRateLimiting("resend-confirmation");
+
+app.MapPost("/api/auth/forgot-password", async (
+    ForgotPasswordRequest request,
+    UserManager<ApplicationUser> userManager,
+    IEmailService emailService,
+    IConfiguration configuration) =>
+{
+    var validationResults = new List<ValidationResult>();
+    var validationContext = new ValidationContext(request);
+
+    if (!Validator.TryValidateObject(
+            request,
+            validationContext,
+            validationResults,
+            validateAllProperties: true))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide a valid email address."
+        });
+    }
+
+    var response = new
+    {
+        message = "If an account exists with that email, password reset instructions will be sent."
+    };
+
+    var email = request.Email.Trim().ToLowerInvariant();
+    var user = await userManager.FindByEmailAsync(email);
+
+    if (user is null || !await userManager.IsEmailConfirmedAsync(user))
+        return Results.Ok(response);
+
+    var token = await userManager.GenerateUserTokenAsync(
+        user,
+        "PasswordReset",
+        "ResetPassword");
+
+    var encodedToken = WebEncoders.Base64UrlEncode(
+        Encoding.UTF8.GetBytes(token));
+
+    var baseUrl = configuration["App:BaseUrl"]
+        ?? throw new InvalidOperationException(
+            "App:BaseUrl is not configured.");
+
+    var resetLink =
+        $"{baseUrl}/api/auth/reset-password" +
+        $"?email={Uri.EscapeDataString(user.Email!)}" +
+        $"&token={Uri.EscapeDataString(encodedToken)}";
+
+    var mobileResetLink =
+        $"storeoperations://reset-password" +
+        $"?email={Uri.EscapeDataString(user.Email!)}" +
+        $"&token={Uri.EscapeDataString(encodedToken)}";
+
+    var safeName = WebUtility.HtmlEncode(user.FullName);
+    var safeLink = WebUtility.HtmlEncode(resetLink);
+    var safeMobileLink = WebUtility.HtmlEncode(mobileResetLink);
+
+    var htmlBody = $"""
+                    <h2>Reset your StoreOperations password</h2>
+                    <p>Hello {safeName},</p>
+                    <p>We received a request to reset your password.</p>
+                    <p>
+                        <a href="{safeMobileLink}">
+                            Open in StoreOperations app
+                        </a>
+                    </p>
+                    <p>
+                        <a href="{safeLink}">
+                            Reset using your browser
+                        </a>
+                    </p>
+                    <p>This link expires in one hour.</p>
+                    <p>If you did not request this, you can ignore this email.</p>
+                    """;
+    await emailService.SendEmailAsync(
+        user.Email!,
+        "Reset your StoreOperations password",
+        htmlBody);
+
+    return Results.Ok(response);
+})
+.RequireRateLimiting("forgot-password");
+
+
+// GET: Display the password reset form.
+app.MapGet("/api/auth/reset-password", (
+    string email,
+    string token) =>
+{
+    var safeEmail = System.Net.WebUtility.HtmlEncode(email);
+    var safeToken = System.Net.WebUtility.HtmlEncode(token);
+
+    var html = """
+               <!DOCTYPE html>
+               <html lang="en">
+               <head>
+                   <meta charset="utf-8">
+                   <meta name="viewport" content="width=device-width, initial-scale=1">
+                   <title>Reset StoreOperations Password</title>
+                   <style>
+                       body {
+                           font-family: Arial, sans-serif;
+                           max-width: 450px;
+                           margin: 40px auto;
+                           padding: 20px;
+                           line-height: 1.5;
+                       }
+
+                       input {
+                           box-sizing: border-box;
+                           width: 100%;
+                           padding: 12px;
+                           margin: 8px 0 16px;
+                       }
+
+                       button {
+                           width: 100%;
+                           padding: 12px;
+                           cursor: pointer;
+                       }
+
+                       .requirements {
+                           background: #f3f4f6;
+                           padding: 12px 20px;
+                           border-radius: 8px;
+                           font-size: 14px;
+                       }
+                   </style>
+               </head>
+               <body>
+                   <h2>Reset your password</h2>
+
+                   <form method="post" action="/api/auth/reset-password">
+                       <input type="hidden" name="Email" value="__EMAIL__">
+               <input type="hidden" name="Token" value="__TOKEN__">
+
+                       <label for="newPassword">New password</label>
+                       <input
+                           type="password"
+                           id="newPassword"
+                           name="NewPassword"
+                           minlength="12"
+                           maxlength="128"
+                           autocomplete="new-password"
+                           required>
+
+                       <div class="requirements">
+                           <strong>Password requirements:</strong>
+                           <ul>
+                               <li>At least 12 characters</li>
+                               <li>At least one uppercase letter (A-Z)</li>
+                               <li>At least one lowercase letter (a-z)</li>
+                               <li>At least one number (0-9)</li>
+                               <li>At least one special character (e.g. !, @, #, $)</li>
+                           </ul>
+                       </div>
+
+                       <label for="confirmPassword">Confirm new password</label>
+                       <input
+                           type="password"
+                           id="confirmPassword"
+                           name="ConfirmPassword"
+                           minlength="12"
+                           maxlength="128"
+                           autocomplete="new-password"
+                           required>
+
+                       <button type="submit">Reset Password</button>
+                   </form>
+               </body>
+               </html>
+               """;
+    html = html
+        .Replace("__EMAIL__", safeEmail)
+        .Replace("__TOKEN__", safeToken);
+
+
+    return Results.Content(html, "text/html; charset=utf-8");
+});
+
+// Request password reset
+app.MapPost("/api/auth/reset-password", async (
+    HttpRequest httpRequest,
+    UserManager<ApplicationUser> userManager,
+    ILogger<Program> logger) =>
+{
+    var form = await httpRequest.ReadFormAsync();
+
+    var request = new ResetPasswordRequest
+    {
+        Email = form["Email"].ToString(),
+        Token = form["Token"].ToString(),
+        NewPassword = form["NewPassword"].ToString(),
+        ConfirmPassword = form["ConfirmPassword"].ToString()
+    };
+
+    var validationResults = new List<ValidationResult>();
+    var validationContext = new ValidationContext(request);
+
+    if (!Validator.TryValidateObject(
+            request,
+            validationContext,
+            validationResults,
+            validateAllProperties: true))
+    {
+        logger.LogWarning(
+            "Password reset request validation failed: {Errors}",
+            string.Join("; ", validationResults.Select(x => x.ErrorMessage)));
+
+        return Results.Content(
+            "<h2>Password reset failed</h2><p>Please check your password details and try again.</p>",
+            "text/html; charset=utf-8",
+            statusCode: 400);
+    }
+
+    var email = request.Email.Trim().ToLowerInvariant();
+    var user = await userManager.FindByEmailAsync(email);
+
+    if (user is null || !await userManager.IsEmailConfirmedAsync(user))
+    {
+        return Results.Content(
+            "<h2>Invalid or expired password reset link</h2>",
+            "text/html; charset=utf-8",
+            statusCode: 400);
+    }
+
+    string token;
+
+    try
+    {
+        token = System.Text.Encoding.UTF8.GetString(
+            Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(
+                request.Token));
+    }
+    catch (FormatException)
+    {
+        return Results.Content(
+            "<h2>Invalid or expired password reset link</h2>",
+            "text/html; charset=utf-8",
+            statusCode: 400);
+    }
+
+    var result = await userManager.ResetPasswordAsync(
+        user,
+        token,
+        request.NewPassword);
+
+    if (!result.Succeeded)
+    {
+        var errorCodes = string.Join(
+            ", ",
+            result.Errors.Select(error => error.Code));
+
+        logger.LogWarning(
+            "Password reset failed for user {UserId}. Identity error codes: {ErrorCodes}",
+            user.Id,
+            errorCodes);
+
+        return Results.Content(
+            "<h2>Password reset failed</h2><p>Please check your password and try again.</p>",
+            "text/html; charset=utf-8",
+            statusCode: 400);
+    }
+
+    return Results.Content(
+        "<h2>Password reset successfully!</h2><p>You can now sign in using your new password.</p>",
+        "text/html; charset=utf-8");
+});
+
+
+
+// Mobile password reset
+app.MapPost("/api/auth/reset-password/mobile", async (
+    ResetPasswordRequest request,
+    UserManager<ApplicationUser> userManager,
+    ILogger<Program> logger) =>
+{
+    var validationResults = new List<ValidationResult>();
+    var validationContext = new ValidationContext(request);
+
+    if (!Validator.TryValidateObject(
+            request,
+            validationContext,
+            validationResults,
+            validateAllProperties: true))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please check your password details and try again."
+        });
+    }
+
+    var email = request.Email.Trim().ToLowerInvariant();
+    var user = await userManager.FindByEmailAsync(email);
+
+    if (user is null ||
+        !await userManager.IsEmailConfirmedAsync(user))
+    {
+        return Results.BadRequest(new
+        {
+            message = "The password reset request is invalid or expired."
+        });
+    }
+
+    string token;
+
+    try
+    {
+        token = System.Text.Encoding.UTF8.GetString(
+            Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(
+                request.Token));
+    }
+    catch (FormatException)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The password reset request is invalid or expired."
+        });
+    }
+
+    var result = await userManager.ResetPasswordAsync(
+        user,
+        token,
+        request.NewPassword);
+
+    if (!result.Succeeded)
+    {
+        var errorCodes = string.Join(
+            ", ",
+            result.Errors.Select(error => error.Code));
+
+        logger.LogWarning(
+            "Mobile password reset failed for user {UserId}. Identity error codes: {ErrorCodes}",
+            user.Id,
+            errorCodes);
+
+        return Results.BadRequest(new
+        {
+            message = "Password reset failed. Please check your password and try again."
+        });
+    }
+
+    return Results.Ok(new
+    {
+        message = "Password reset successfully. You can now sign in."
+    });
+});
+
+// Employee login
+app.MapPost("/api/auth/login", async (
+    LoginRequest request,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var validationResults = new List<ValidationResult>();
+    var validationContext = new ValidationContext(request);
+
+    if (!Validator.TryValidateObject(
+        request,
+        validationContext,
+        validationResults,
+        validateAllProperties: true))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Login details are invalid.",
+            errors = validationResults.Select(
+                error => error.ErrorMessage).ToArray()
+
+        });
+    }
+
+    var email = request.Email.Trim().ToLowerInvariant();
+    var user = await userManager.FindByEmailAsync(email);
+
+    if (user is null)
+    {
+        return Results.Unauthorized();
+    }
+
+    if (await userManager.IsLockedOutAsync(user))
+    {
+        return Results.Unauthorized();
+    }
+
+    var passwordValid = await userManager.CheckPasswordAsync(
+        user, request.Password);
+
+    if (!passwordValid)
+    {
+        await userManager.AccessFailedAsync(user);
+        return Results.Unauthorized();
+    }
+
+    await userManager.ResetAccessFailedCountAsync(user);
+
+    if (!await userManager.IsEmailConfirmedAsync(user))
+    {
+        return Results.Json(
+            new { message = "Please confirm your email before signing in." },
+            statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    if (user.ApprovalStatus != EmployeeApprovalStatus.Approved)
+    {
+        var message = user.ApprovalStatus switch
+        {
+            EmployeeApprovalStatus.Pending =>
+                "Your account is awaiting administrator approval.",
+            EmployeeApprovalStatus.Rejected =>
+                "Your account has not been approved.",
+            _ => "Your account is not approved."
+        };
+
+        return Results.Json(
+            new { message },
+            statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    var claims = new List<Claim>
+    {
+        new(JwtRegisteredClaimNames.Sub, user.Id),
+        new(JwtRegisteredClaimNames.Email, user.Email!),
+        new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+        new(ClaimTypes.NameIdentifier, user.Id),
+        new(ClaimTypes.Name, user.FullName)
+    };
+
+    var roles = await userManager.GetRolesAsync(user);
+
+    foreach (var role in roles)
+    {
+        claims.Add(new Claim(ClaimTypes.Role, role));
+    }
+
+    var expiresAt = DateTime.UtcNow.AddMinutes(30);
+
+    var credentials = new SigningCredentials(
+        signingKey,
+        SecurityAlgorithms.HmacSha256);
+
+    var jwt = new JwtSecurityToken(
+        issuer: jwtIssuer,
+        audience: jwtAudience,
+        claims: claims,
+        expires: expiresAt,
+        signingCredentials: credentials);
+
+    var accessToken = new JwtSecurityTokenHandler().WriteToken(jwt);
+
+    return Results.Ok(new
+    {
+        accessToken,
+        tokenType = "Bearer",
+        expiresAt,
+        user = new
+        {
+            id = user.Id,
+            fullName = user.FullName,
+            email = user.Email,
+            approvalStatus = user.ApprovalStatus.ToString()
+        }
+    });
+})
+.RequireRateLimiting("login");
+
+app.MapGet("/api/admin/setup-status", async (
+    UserManager<ApplicationUser> userManager,
+    RoleManager<IdentityRole> roleManager) =>
+{
+    var adminRole = await roleManager.FindByNameAsync("Admin");
+
+    if (adminRole is null)
+    {
+        return Results.Ok(new { isSetupRequired = true });
+    }
+
+    var admins = await userManager.GetUsersInRoleAsync("Admin");
+
+    return Results.Ok(new
+    {
+        isSetupRequired = admins.Count == 0
+    });
+});
+
+app.MapPost("/api/admin/first-admin", async (
+    FirstAdminRegistrationRequest request,
+    UserManager<ApplicationUser> userManager,
+    RoleManager<IdentityRole> roleManager,
+    StoreOperationsDbContext db,
+    IEmailService emailService,
+    IConfiguration configuration,
+    ILogger<Program> logger,
+    CancellationToken cancellationToken) =>
+{
+    // 1. Verify the one-time setup secret.
+    var configuredCode = configuration["AdminSetup:Secret"];
+
+    if (string.IsNullOrWhiteSpace(configuredCode))
+    {
+        return Results.Problem(
+            "Administrator setup is not configured.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    if (string.IsNullOrWhiteSpace(request.SetupCode))
+    {
+        return Results.Unauthorized();
+    }
+
+    var suppliedBytes = Encoding.UTF8.GetBytes(request.SetupCode);
+    var configuredBytes = Encoding.UTF8.GetBytes(configuredCode);
+
+    if (!CryptographicOperations.FixedTimeEquals(
+            suppliedBytes, configuredBytes))
+    {
+        return Results.Unauthorized();
+    }
+
+    // 2. Validate required details.
+    if (string.IsNullOrWhiteSpace(request.FullName) ||
+        string.IsNullOrWhiteSpace(request.Email) ||
+        string.IsNullOrWhiteSpace(request.Password))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Full name, email and password are required."
+        });
+    }
+
+    if (request.FullName.Trim().Length > 150)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Full name is too long."
+        });
+    }
+
+    var email = request.Email.Trim().ToLowerInvariant();
+
+    if (!MailAddress.TryCreate(email, out var address) ||
+        !string.Equals(
+            address.Address,
+            email,
+            StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide a valid email address."
+        });
+    }
+
+    var baseUrl = configuration["App:BaseUrl"];
+
+    if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) ||
+        baseUri.Scheme != Uri.UriSchemeHttps)
+    {
+        return Results.Problem(
+            "A valid HTTPS App:BaseUrl must be configured.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    // 3. Check whether the email is already registered.
+    var existingEmailUser =
+        await userManager.FindByEmailAsync(email);
+
+    if (existingEmailUser is not null)
+    {
+        return Results.Conflict(new
+        {
+            message = "This email address is already registered."
+        });
+    }
+
+    // 4. Validate and normalize the optional phone number.
+    string? normalizedPhone = null;
+
+    if (!string.IsNullOrWhiteSpace(request.PhoneNumber))
+    {
+        try
+        {
+            var phoneUtil = PhoneNumberUtil.GetInstance();
+
+            var parsedPhone = phoneUtil.Parse(
+                request.PhoneNumber,
+                null);
+
+            if (!phoneUtil.IsValidNumber(parsedPhone))
+            {
+                return Results.BadRequest(new
+                {
+                    message = "Please provide a valid phone number with its country code."
+                });
+            }
+
+            normalizedPhone = phoneUtil.Format(
+                parsedPhone,
+                PhoneNumberFormat.E164);
+        }
+        catch (NumberParseException)
+        {
+            return Results.BadRequest(new
+            {
+                message = "Please provide a valid phone number with its country code."
+            });
+        }
+    }
+
+    if (normalizedPhone is not null)
+    {
+        var existingPhoneUser = await userManager.Users
+            .FirstOrDefaultAsync(
+                user => user.PhoneNumber == normalizedPhone,
+                cancellationToken);
+
+        if (existingPhoneUser is not null)
+        {
+            return Results.Conflict(new
+            {
+                message = "This phone number is already registered."
+            });
+        }
+    }
+
+    // 5. Start a transaction and acquire a SQL Server application lock.
+    await using var transaction =
+        await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken);
+
+    var connection = db.Database.GetDbConnection();
+
+    await using var command = connection.CreateCommand();
+
+    command.Transaction = transaction.GetDbTransaction();
+
+    command.CommandText =
+        """
+        DECLARE @result int;
+
+        EXEC @result = sys.sp_getapplock
+            @Resource = 'StoreOperations_FirstAdmin_Registration',
+            @LockMode = 'Exclusive',
+            @LockOwner = 'Transaction',
+            @LockTimeout = 10000;
+
+        SELECT @result;
+        """;
+
+    var lockResultValue = await command.ExecuteScalarAsync(
+        cancellationToken);
+
+    var lockResult = Convert.ToInt32(lockResultValue);
+
+    if (lockResult < 0)
+    {
+        return Results.Problem(
+            "Administrator registration is temporarily unavailable. Please try again.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    // 6. Ensure the Admin role exists.
+    if (!await roleManager.RoleExistsAsync("Admin"))
+    {
+        var roleResult =
+            await roleManager.CreateAsync(new IdentityRole("Admin"));
+
+        if (!roleResult.Succeeded)
+        {
+            return Results.BadRequest(new
+            {
+                message = "The administrator role could not be created.",
+                errors = roleResult.Errors.Select(
+                    error => error.Description)
+            });
+        }
+    }
+
+    // 7. Only allow the first administrator.
+    var existingAdmins =
+        await userManager.GetUsersInRoleAsync("Admin");
+
+    if (existingAdmins.Count > 0)
+    {
+        return Results.Conflict(new
+        {
+            message = "The administrator account has already been created."
+        });
+    }
+
+    // 8. Create the administrator account.
+    var user = new ApplicationUser
+    {
+        UserName = email,
+        Email = email,
+        PhoneNumber = normalizedPhone,
+        FullName = request.FullName.Trim(),
+        ApprovalStatus = EmployeeApprovalStatus.Approved,
+        EmailConfirmed = false
+    };
+
+    var createResult =
+        await userManager.CreateAsync(user, request.Password);
+
+    if (!createResult.Succeeded)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Administrator registration failed.",
+            errors = createResult.Errors.Select(
+                error => error.Description)
+        });
+    }
+
+    // 9. Assign the Admin role.
+    var roleAssignment =
+        await userManager.AddToRoleAsync(user, "Admin");
+
+    if (!roleAssignment.Succeeded)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The administrator role could not be assigned.",
+            errors = roleAssignment.Errors.Select(
+                error => error.Description)
+        });
+    }
+
+    // 10. Generate the email confirmation link.
+    var token =
+        await userManager.GenerateEmailConfirmationTokenAsync(user);
+
+    var encodedToken = WebEncoders.Base64UrlEncode(
+        Encoding.UTF8.GetBytes(token));
+
+    var confirmationLink =
+        $"{baseUri.AbsoluteUri.TrimEnd('/')}/api/auth/confirm-email" +
+        $"?userId={Uri.EscapeDataString(user.Id)}" +
+        $"&token={Uri.EscapeDataString(encodedToken)}";
+
+    // Commit the account before sending email.
+    await transaction.CommitAsync(cancellationToken);
+
+    // 11. Send the confirmation email.
+    var safeName = WebUtility.HtmlEncode(user.FullName);
+    var safeLink = WebUtility.HtmlEncode(confirmationLink);
+
+    var htmlBody = $"""
+        <h2>Welcome to StoreOperations</h2>
+        <p>Hello {safeName},</p>
+        <p>Your administrator account has been created.</p>
+        <p>Please confirm your email address using the link below:</p>
+        <p><a href="{safeLink}">Confirm administrator email</a></p>
+        <p>You can sign in to the Admin Portal after confirming your email.</p>
+        """;
+
+    try
+    {
+        await emailService.SendEmailAsync(
+            user.Email!,
+            "Confirm your StoreOperations administrator account",
+            htmlBody);
+    }
+    catch (Exception exception)
+    {
+        logger.LogError(
+            exception,
+            "Administrator account {UserId} was created, but confirmation email delivery failed.",
+            user.Id);
+
+        return Results.Created(
+            "/api/admin/first-admin",
+            new
+            {
+                message = "Administrator account created, but the confirmation email could not be sent. Please use the resend-confirmation endpoint.",
+                email = user.Email
+            });
+    }
+
+    return Results.Created(
+        "/api/admin/first-admin",
+        new
+        {
+            message = "Administrator account created. Please confirm your email before signing in.",
+            fullName = user.FullName,
+            email = user.Email
+        });
+})
+.RequireRateLimiting("first-admin");
+
+// GET: List all employees (Admin only).
+app.MapGet("/api/admin/employees", async (
+        UserManager<ApplicationUser> userManager) =>
+    {
+        var admins = await userManager.GetUsersInRoleAsync("Admin");
+
+        var adminIds = admins
+            .Select(user => user.Id)
+            .ToHashSet();
+
+        var employees = await userManager.Users
+            .Where(user => !adminIds.Contains(user.Id))
+            .OrderBy(user => user.FullName)
+            .Select(user => new
+            {
+                id = user.Id,
+                fullName = user.FullName,
+                email = user.Email,
+                phoneNumber = user.PhoneNumber,
+                approvalStatus = user.ApprovalStatus.ToString(),
+                emailConfirmed = user.EmailConfirmed
+            })
+            .ToListAsync();
+
+        return Results.Ok(employees);
+    })
+    .RequireAuthorization("AdminOnly");
+
+// PUT: Approve an employee (Admin only).
+app.MapPut("/api/admin/employees/{id}/approve", async (
+    string id,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var employee = await userManager.FindByIdAsync(id);
+
+    if (employee is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Employee not found."
+        });
+    }
+
+    if (await userManager.IsInRoleAsync(employee, "Admin"))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Administrator accounts cannot be approved through this endpoint."
+        });
+    }
+
+    employee.ApprovalStatus = EmployeeApprovalStatus.Approved;
+
+    var result = await userManager.UpdateAsync(employee);
+
+    if (!result.Succeeded)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Employee approval failed.",
+            errors = result.Errors.Select(error => error.Description)
+        });
+    }
+
+    return Results.Ok(new
+    {
+        message = "Employee approved successfully.",
+        employeeId = employee.Id,
+        approvalStatus = employee.ApprovalStatus.ToString()
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+
+// PUT: Reject an employee (Admin only).
+app.MapPut("/api/admin/employees/{id}/reject", async (
+    string id,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var employee = await userManager.FindByIdAsync(id);
+
+    if (employee is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Employee not found."
+        });
+    }
+
+    if (await userManager.IsInRoleAsync(employee, "Admin"))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Administrator accounts cannot be rejected through this endpoint."
+        });
+    }
+
+    employee.ApprovalStatus = EmployeeApprovalStatus.Rejected;
+
+    var result = await userManager.UpdateAsync(employee);
+
+    if (!result.Succeeded)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Employee rejection failed.",
+            errors = result.Errors.Select(error => error.Description)
+        });
+    }
+
+    return Results.Ok(new
+    {
+        message = "Employee rejected successfully.",
+        employeeId = employee.Id,
+        approvalStatus = employee.ApprovalStatus.ToString()
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+
+// GET: List active shops for authenticated mobile users.
+app.MapGet("/api/shops", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var shops = await dbContext.Shops
+        .AsNoTracking()
+        .Where(shop => shop.IsActive)
+        .OrderBy(shop => shop.Name)
+        .Select(shop => new
+        {
+            id = shop.Id,
+            name = shop.Name,
+            code = shop.Code,
+            latitude = shop.Latitude,
+            longitude = shop.Longitude
+        })
+        .ToListAsync();
+
+    return Results.Ok(shops);
+})
+.RequireAuthorization();
+
+// GET: List all shops (Admin only).
+app.MapGet("/api/admin/shops", async (
+        StoreOperationsDbContext dbContext) =>
+    {
+        var shops = await dbContext.Shops
+            .AsNoTracking()
+            .OrderBy(shop => shop.Name)
+            .Select(shop => new
+            {
+                id = shop.Id,
+                name = shop.Name,
+                code = shop.Code,
+                physicalAddress = shop.PhysicalAddress,
+                county = shop.County,
+                town = shop.Town,
+                latitude = shop.Latitude,
+                longitude = shop.Longitude,
+                managerName = shop.ManagerName,
+                isActive = shop.IsActive,
+                createdAtUtc = shop.CreatedAtUtc,
+                updatedAtUtc = shop.UpdatedAtUtc
+            })
+            .ToListAsync();
+
+        return Results.Ok(shops);
+    })
+    .RequireAuthorization("AdminOnly");
+// POST: Create a shop (Admin only).
+app.MapPost("/api/admin/shops", async (
+    CreateShopRequest request,
+    StoreOperationsDbContext dbContext) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Name) ||
+        string.IsNullOrWhiteSpace(request.Code) ||
+        string.IsNullOrWhiteSpace(request.PhysicalAddress) ||
+        string.IsNullOrWhiteSpace(request.County) ||
+        string.IsNullOrWhiteSpace(request.Town))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Name, code, physical address, county and town are required."
+        });
+    }
+
+    if (request.Latitude < -90 || request.Latitude > 90)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Latitude must be between -90 and 90."
+        });
+    }
+
+    if (request.Longitude < -180 || request.Longitude > 180)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Longitude must be between -180 and 180."
+        });
+    }
+
+    var code = request.Code.Trim().ToUpperInvariant();
+
+    var codeExists = await dbContext.Shops
+        .AnyAsync(shop => shop.Code == code);
+
+    if (codeExists)
+    {
+        return Results.Conflict(new
+        {
+            message = "A shop with this code already exists."
+        });
+    }
+
+    var shop = new StoreOperations.Domain.Entities.Shop
+    {
+        Name = request.Name.Trim(),
+        Code = code,
+        PhysicalAddress = request.PhysicalAddress.Trim(),
+        County = request.County.Trim(),
+        Town = request.Town.Trim(),
+        Latitude = request.Latitude,
+        Longitude = request.Longitude,
+        ManagerName = string.IsNullOrWhiteSpace(request.ManagerName)
+            ? null
+            : request.ManagerName.Trim(),
+        IsActive = true,
+        CreatedAtUtc = DateTime.UtcNow
+    };
+
+    dbContext.Shops.Add(shop);
+    await dbContext.SaveChangesAsync();
+
+    return Results.Created(
+        $"/api/admin/shops/{shop.Id}",
+        new
+        {
+            id = shop.Id,
+            name = shop.Name,
+            code = shop.Code,
+            physicalAddress = shop.PhysicalAddress,
+            county = shop.County,
+            town = shop.Town,
+            latitude = shop.Latitude,
+            longitude = shop.Longitude,
+            managerName = shop.ManagerName,
+            isActive = shop.IsActive,
+            createdAtUtc = shop.CreatedAtUtc
+        });
+})
+.RequireAuthorization("AdminOnly");
+
+
+// PUT: Update an existing shop (Admin only).
+app.MapPut("/api/admin/shops/{id:guid}", async (
+    Guid id,
+    UpdateShopRequest request,
+    StoreOperationsDbContext dbContext) =>
+{
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop => shop.Id == id);
+
+    if (shop is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Shop not found."
+        });
+    }
+
+    if (string.IsNullOrWhiteSpace(request.Name) ||
+        string.IsNullOrWhiteSpace(request.Code) ||
+        string.IsNullOrWhiteSpace(request.PhysicalAddress) ||
+        string.IsNullOrWhiteSpace(request.County) ||
+        string.IsNullOrWhiteSpace(request.Town))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Name, code, physical address, county and town are required."
+        });
+    }
+
+    if (request.Latitude < -90 || request.Latitude > 90)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Latitude must be between -90 and 90."
+        });
+    }
+
+    if (request.Longitude < -180 || request.Longitude > 180)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Longitude must be between -180 and 180."
+        });
+    }
+
+    var code = request.Code.Trim().ToUpperInvariant();
+
+    var codeExists = await dbContext.Shops.AnyAsync(existingShop =>
+        existingShop.Code == code &&
+        existingShop.Id != id);
+
+    if (codeExists)
+    {
+        return Results.Conflict(new
+        {
+            message = "Another shop already uses this code."
+        });
+    }
+
+    shop.Name = request.Name.Trim();
+    shop.Code = code;
+    shop.PhysicalAddress = request.PhysicalAddress.Trim();
+    shop.County = request.County.Trim();
+    shop.Town = request.Town.Trim();
+    shop.Latitude = request.Latitude;
+    shop.Longitude = request.Longitude;
+    shop.ManagerName = string.IsNullOrWhiteSpace(request.ManagerName)
+        ? null
+        : request.ManagerName.Trim();
+    shop.IsActive = request.IsActive;
+    shop.UpdatedAtUtc = DateTime.UtcNow;
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = "Shop updated successfully.",
+        id = shop.Id,
+        name = shop.Name,
+        code = shop.Code,
+        physicalAddress = shop.PhysicalAddress,
+        county = shop.County,
+        town = shop.Town,
+        latitude = shop.Latitude,
+        longitude = shop.Longitude,
+        managerName = shop.ManagerName,
+        isActive = shop.IsActive,
+        updatedAtUtc = shop.UpdatedAtUtc
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+// DELETE: Deactivate a shop (Admin only).
+app.MapDelete("/api/admin/shops/{id:guid}", async (
+        Guid id,
+        StoreOperationsDbContext dbContext) =>
+    {
+        var shop = await dbContext.Shops
+            .FirstOrDefaultAsync(shop => shop.Id == id);
+
+        if (shop is null)
+        {
+            return Results.NotFound(new
+            {
+                message = "Shop not found."
+            });
+        }
+
+        if (!shop.IsActive)
+        {
+            return Results.BadRequest(new
+            {
+                message = "This shop is already inactive."
+            });
+        }
+
+        shop.IsActive = false;
+        shop.UpdatedAtUtc = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync();
+
+        return Results.Ok(new
+        {
+            message = "Shop deactivated successfully.",
+            id = shop.Id,
+            isActive = shop.IsActive
+        });
+    })
+    .RequireAuthorization("AdminOnly");
+
+
+
+
+// DELETE: Permanently delete a shop only when it has no daily records.
+app.MapDelete("/api/admin/shops/{id:guid}/permanent", async (
+    Guid id,
+    StoreOperationsDbContext dbContext) =>
+{
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop => shop.Id == id);
+
+    if (shop is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Shop not found."
+        });
+    }
+
+    var hasDailyRecords = await dbContext.DailyShopRecords
+        .AnyAsync(record => record.ShopId == id);
+
+    if (hasDailyRecords)
+    {
+        return Results.Conflict(new
+        {
+            message = "This shop has daily records and cannot be permanently deleted. Deactivate it instead to preserve its history."
+        });
+    }
+
+    dbContext.Shops.Remove(shop);
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = "Shop permanently deleted successfully.",
+        id
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+
+// GET: Retrieve daily shop records for the administrator.
+app.MapGet("/api/admin/daily-shop-records", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var records = await (
+        from record in dbContext.DailyShopRecords
+        join shop in dbContext.Shops
+            on record.ShopId equals shop.Id
+        join employee in dbContext.Users
+            on record.SubmittedByUserId equals employee.Id
+            into employeeGroup
+        from employee in employeeGroup.DefaultIfEmpty()
+        orderby record.BusinessDate descending,
+                record.SubmittedAtUtc descending
+        select new
+        {
+            record.Id,
+            record.ShopId,
+            ShopName = shop.Name,
+            record.BusinessDate,
+            SubmittedBy = employee == null
+                ? "Unknown"
+                : employee.FullName,
+            record.SubmittedAtUtc,
+            record.CapsQuantity,
+            record.BottledWaterQuantity,
+            record.EmptyBottlesQuantity,
+            record.ExpenseDescription,
+            record.ExpenseAmount,
+            record.PaybillSales,
+            record.CashSales,
+            TotalSales = record.PaybillSales + record.CashSales,
+            NetSales = record.PaybillSales
+                + record.CashSales
+                - record.ExpenseAmount
+        }
+    ).ToListAsync();
+
+    return Results.Ok(records);
+})
+.RequireAuthorization("AdminOnly");
+
+
+// POST: Create or update a shop's daily submission.
+app.MapPost("/api/daily-shop-records", async (
+    DailySubmissionRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    // Validate the authenticated employee.
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    // Validate submitted values.
+    if (request.ShopId == Guid.Empty ||
+        request.CapsQuantity < 0 ||
+        request.BottledWaterQuantity < 0 ||
+        request.EmptyBottlesQuantity < 0 ||
+        request.ExpenseAmount < 0 ||
+        request.PaybillSales < 0 ||
+        request.CashSales < 0 ||
+        string.IsNullOrWhiteSpace(request.ExpenseDescription) ||
+        request.ExpenseDescription.Length > 250)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid submission details."
+        });
+    }
+
+    // Confirm that the selected shop exists and is active.
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    // Determine today's date using Kenya local time.
+    TimeZoneInfo kenyaTimeZone;
+
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var submittedAtUtc = DateTime.UtcNow;
+
+    var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+        submittedAtUtc,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaDateTime);
+
+    // Find today's existing record for this shop.
+    var record = await dbContext.DailyShopRecords
+        .FirstOrDefaultAsync(record =>
+            record.ShopId == request.ShopId &&
+            record.BusinessDate == businessDate);
+
+    var isNewRecord = record is null;
+
+    if (record is null)
+    {
+        record = new DailyShopRecord
+        {
+            ShopId = request.ShopId,
+            BusinessDate = businessDate
+        };
+
+        dbContext.DailyShopRecords.Add(record);
+    }
+
+    
+    
+    
+    
+    Console.WriteLine("=== DAILY SUBMISSION RECEIVED ===");
+    Console.WriteLine($"ShopId: {request.ShopId}");
+    Console.WriteLine($"CapsQuantity: {request.CapsQuantity}");
+    Console.WriteLine($"BottledWaterQuantity: {request.BottledWaterQuantity}");
+    Console.WriteLine($"EmptyBottlesQuantity: {request.EmptyBottlesQuantity}");
+    Console.WriteLine($"ExpenseDescription: {request.ExpenseDescription}");
+    Console.WriteLine($"ExpenseAmount: {request.ExpenseAmount}");
+    Console.WriteLine($"PaybillSales: {request.PaybillSales}");
+    Console.WriteLine($"CashSales: {request.CashSales}");
+    Console.WriteLine("=================================");
+    // Update all submitted values.
+    record.SubmittedByUserId = userId;
+    record.SubmittedAtUtc = submittedAtUtc;
+
+    record.CapsQuantity = request.CapsQuantity;
+    record.BottledWaterQuantity = request.BottledWaterQuantity;
+    record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
+
+    record.ExpenseDescription =
+        request.ExpenseDescription.Trim();
+
+    record.ExpenseAmount = request.ExpenseAmount;
+
+    record.PaybillSales = request.PaybillSales;
+    record.CashSales = request.CashSales;
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = isNewRecord
+            ? "Daily submission saved successfully."
+            : "Daily submission updated successfully.",
+        recordId = record.Id,
+        shopId = record.ShopId,
+        shopName = shop.Name,
+        businessDate = record.BusinessDate,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+        totalSales = record.TotalSales,
+        netSales = record.NetSales,
+        isNewRecord
+    });
+})
+.RequireAuthorization();
+
+
+// POST: Submit or update a shop's physical stock count.
+app.MapPost("/api/stock-counts", async (
+    StockCountSubmissionRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    if (request.ShopId == Guid.Empty ||
+        request.CapsQuantity < 0 ||
+        request.BottledWaterQuantity < 0 ||
+        request.EmptyBottlesQuantity < 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid stock count quantities."
+        });
+    }
+
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    TimeZoneInfo kenyaTimeZone;
+
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var submittedAtUtc = DateTime.UtcNow;
+
+    var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+        submittedAtUtc,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaDateTime);
+
+    var record = await dbContext.StockCountRecords
+        .FirstOrDefaultAsync(record =>
+            record.ShopId == request.ShopId &&
+            record.BusinessDate == businessDate);
+
+    var isNewRecord = record is null;
+
+    var balances = await dbContext.ShopInventoryBalances
+        .Where(balance => balance.ShopId == shop.Id)
+        .ToListAsync();
+
+    var capsBalance = balances.FirstOrDefault(
+        balance => balance.Product == "Caps");
+
+    var bottledWaterBalance = balances.FirstOrDefault(
+        balance => balance.Product == "BottledWater");
+
+    var emptyBottlesBalance = balances.FirstOrDefault(
+        balance => balance.Product == "EmptyBottles");
+
+    var availableCaps = capsBalance?.Quantity ?? 0m;
+    var availableBottledWater = bottledWaterBalance?.Quantity ?? 0m;
+    var availableEmptyBottles = emptyBottlesBalance?.Quantity ?? 0m;
+
+    if (request.CapsQuantity > availableCaps)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Caps physical count ({request.CapsQuantity}) exceeds available stock ({availableCaps}). Please verify the count or record the missing replenishment."
+        });
+    }
+
+    if (request.BottledWaterQuantity > availableBottledWater)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Bottled Water physical count ({request.BottledWaterQuantity}) exceeds available stock ({availableBottledWater}). Please verify the count or record the missing replenishment."
+        });
+    }
+
+    if (request.EmptyBottlesQuantity > availableEmptyBottles)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Empty Bottles physical count ({request.EmptyBottlesQuantity}) exceeds available stock ({availableEmptyBottles}). Please verify the count or record the missing replenishment."
+        });
+    }
+
+    if (record is null)
+    {
+        record = new StockCountRecord
+        {
+            ShopId = shop.Id,
+            BusinessDate = businessDate
+        };
+
+        dbContext.StockCountRecords.Add(record);
+    }
+
+    // Add the difference from the immediately preceding balance
+    // to the cumulative stock out for this business date.
+    record.CapsStockOut += availableCaps - request.CapsQuantity;
+    record.BottledWaterStockOut +=
+        availableBottledWater - request.BottledWaterQuantity;
+    record.EmptyBottlesStockOut +=
+        availableEmptyBottles - request.EmptyBottlesQuantity;
+
+    // Physical stock counts set existing balances; they never
+    // create inventory balances or establish an opening baseline.
+    if (capsBalance is not null)
+    {
+        capsBalance.Quantity = request.CapsQuantity;
+        capsBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+
+    if (bottledWaterBalance is not null)
+    {
+        bottledWaterBalance.Quantity = request.BottledWaterQuantity;
+        bottledWaterBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+
+    if (emptyBottlesBalance is not null)
+    {
+        emptyBottlesBalance.Quantity = request.EmptyBottlesQuantity;
+        emptyBottlesBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+
+    record.SubmittedByUserId = userId;
+    record.SubmittedAtUtc = submittedAtUtc;
+
+    record.CapsQuantity = request.CapsQuantity;
+    record.BottledWaterQuantity = request.BottledWaterQuantity;
+    record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
+
+    // Preserve the incremental stock-out from this particular submission
+    // for accurate FIFO valuation in the sales report.
+    var stockOutEvent = new StockOutEvent
+    {
+        ShopId = shop.Id,
+        StockCountRecord = record,
+        SubmittedByUserId = userId,
+        BusinessDate = businessDate,
+        SubmittedAtUtc = submittedAtUtc,
+
+        CapsQuantity = availableCaps - request.CapsQuantity,
+        BottledWaterQuantity =
+            availableBottledWater - request.BottledWaterQuantity,
+        EmptyBottlesQuantity =
+            availableEmptyBottles - request.EmptyBottlesQuantity
+    };
+
+    dbContext.StockOutEvents.Add(stockOutEvent);
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = isNewRecord
+            ? "Stock count submitted successfully."
+            : "Stock count updated successfully.",
+        recordId = record.Id,
+        shopId = record.ShopId,
+        shopName = shop.Name,
+        businessDate = record.BusinessDate,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+        record.CapsQuantity,
+        record.BottledWaterQuantity,
+        record.EmptyBottlesQuantity,
+        record.CapsStockOut,
+        record.BottledWaterStockOut,
+        record.EmptyBottlesStockOut,
+        isNewRecord
+    });
+})
+.RequireAuthorization();
+
+
+// POST: Submit or update a shop's daily financial record.
+app.MapPost("/api/daily-financial-records", async (
+    DailyFinancialSubmissionRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    if (request.ShopId == Guid.Empty ||
+        string.IsNullOrWhiteSpace(request.ExpenseDescription) ||
+        request.ExpenseDescription.Length > 250 ||
+        request.ExpenseAmount < 0 ||
+        request.PaybillSales < 0 ||
+        request.CashSales < 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid expense and sales details."
+        });
+    }
+
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    TimeZoneInfo kenyaTimeZone;
+
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var submittedAtUtc = DateTime.UtcNow;
+
+    var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+        submittedAtUtc,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaDateTime);
+
+    var record = await dbContext.DailyFinancialRecords
+        .FirstOrDefaultAsync(record =>
+            record.ShopId == request.ShopId &&
+            record.BusinessDate == businessDate);
+
+    var isNewRecord = record is null;
+
+    if (record is null)
+    {
+        record = new DailyFinancialRecord
+        {
+            ShopId = request.ShopId,
+            BusinessDate = businessDate
+        };
+
+        dbContext.DailyFinancialRecords.Add(record);
+    }
+
+    record.SubmittedByUserId = userId;
+    record.SubmittedAtUtc = submittedAtUtc;
+    record.ExpenseDescription = request.ExpenseDescription.Trim();
+    record.ExpenseAmount = request.ExpenseAmount;
+    record.PaybillSales = request.PaybillSales;
+    record.CashSales = request.CashSales;
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = isNewRecord
+            ? "Financial record submitted successfully."
+            : "Financial record updated successfully.",
+        recordId = record.Id,
+        shopId = record.ShopId,
+        shopName = shop.Name,
+        businessDate = record.BusinessDate,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+        record.ExpenseDescription,
+        record.ExpenseAmount,
+        record.PaybillSales,
+        record.CashSales,
+        record.TotalSales,
+        record.NetSales,
+        isNewRecord
+    });
+})
+.RequireAuthorization();
+
+// POST: Submit a new stock replenishment delivery.
+app.MapPost("/api/stock-replenishments", async (
+    StockReplenishmentRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    // Validate the authenticated employee.
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    // Validate quantities and shop selection.
+    if (request.ShopId == Guid.Empty ||
+        request.CapsQuantity < 0 ||
+        request.BottledWaterQuantity < 0 ||
+        request.EmptyBottlesQuantity < 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid replenishment details."
+        });
+    }
+
+    // At least one product must be received.
+    if (request.CapsQuantity == 0 &&
+        request.BottledWaterQuantity == 0 &&
+        request.EmptyBottlesQuantity == 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Enter a positive quantity for at least one product."
+        });
+    }
+
+    // Confirm that the selected shop exists and is active.
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    // Generate one unique delivery ID and use it to create
+    // traceable batch numbers for each product received.
+    var recordId = Guid.NewGuid();
+    var submittedAtUtc = DateTime.UtcNow;
+    var batchDate = submittedAtUtc.ToString("yyyyMMdd");
+
+    var record = new StockReplenishmentRecord
+    {
+        Id = recordId,
+        ShopId = shop.Id,
+        SubmittedByUserId = userId,
+        SubmittedAtUtc = submittedAtUtc,
+
+        CapsQuantity = request.CapsQuantity,
+        CapsBatchNumber = request.CapsQuantity > 0
+            ? $"CAP-{batchDate}-{recordId:N}"
+            : null,
+
+        BottledWaterQuantity = request.BottledWaterQuantity,
+        BottledWaterBatchNumber = request.BottledWaterQuantity > 0
+            ? $"BOT-{batchDate}-{recordId:N}"
+            : null,
+
+        EmptyBottlesQuantity = request.EmptyBottlesQuantity,
+        EmptyBottlesBatchNumber = request.EmptyBottlesQuantity > 0
+            ? $"EB-{batchDate}-{recordId:N}"
+            : null
+
+        // Buying prices are intentionally left null.
+        // The administrator enters them separately.
+    };
+
+    // Update the shop's live inventory balances.
+    // Only replenishment submissions are allowed to increase stock.
+    var balances = await dbContext.ShopInventoryBalances
+        .Where(balance => balance.ShopId == shop.Id)
+        .ToListAsync();
+
+    void UpdateInventoryBalance(string product, decimal receivedQuantity)
+    {
+        if (receivedQuantity <= 0)
+            return;
+
+        var balance = balances.FirstOrDefault(
+            item => item.Product == product);
+
+        if (balance is null)
+        {
+            dbContext.ShopInventoryBalances.Add(
+                new ShopInventoryBalance
+                {
+                    ShopId = shop.Id,
+                    Product = product,
+                    Quantity = receivedQuantity
+                });
+        }
+        else
+        {
+            balance.Quantity += receivedQuantity;
+            balance.UpdatedAtUtc = DateTime.UtcNow;
+        }
+    }
+
+    UpdateInventoryBalance("Caps", record.CapsQuantity);
+    UpdateInventoryBalance("BottledWater", record.BottledWaterQuantity);
+    UpdateInventoryBalance("EmptyBottles", record.EmptyBottlesQuantity);
+
+    // Save the replenishment and its inventory changes together.
+    dbContext.StockReplenishmentRecords.Add(record);
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = "Stock replenishment submitted successfully.",
+        recordId = record.Id,
+        shopId = shop.Id,
+        shopName = shop.Name,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+
+        capsQuantity = record.CapsQuantity,
+        capsBatchNumber = record.CapsBatchNumber,
+        bottledWaterQuantity = record.BottledWaterQuantity,
+        bottledWaterBatchNumber = record.BottledWaterBatchNumber,
+        emptyBottlesQuantity = record.EmptyBottlesQuantity,
+        emptyBottlesBatchNumber = record.EmptyBottlesBatchNumber
+    });
+})
+.RequireAuthorization();
+
+
+// GET: List submitted stock counts and stock-out quantities (Admin only).
+app.MapGet("/api/admin/stock-counts", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var records =
+        await (
+            from record in dbContext.StockCountRecords.AsNoTracking()
+            join shop in dbContext.Shops.AsNoTracking()
+                on record.ShopId equals shop.Id
+            join employee in dbContext.Users.AsNoTracking()
+                on record.SubmittedByUserId equals employee.Id
+            orderby record.BusinessDate descending, record.SubmittedAtUtc descending
+            select new
+            {
+                id = record.Id,
+                shopId = record.ShopId,
+                shopName = shop.Name,
+                businessDate = record.BusinessDate,
+                submittedBy = employee.FullName,
+                submittedAtUtc = record.SubmittedAtUtc,
+
+                capsQuantity = record.CapsQuantity,
+                capsStockOut = record.CapsStockOut,
+
+                bottledWaterQuantity = record.BottledWaterQuantity,
+                bottledWaterStockOut = record.BottledWaterStockOut,
+
+                emptyBottlesQuantity = record.EmptyBottlesQuantity,
+                emptyBottlesStockOut = record.EmptyBottlesStockOut
+            })
+        .ToListAsync();
+
+    return Results.Ok(records);
+})
+.RequireAuthorization("AdminOnly");
+
+
+
+// GET: Read-only current inventory summary for all shops (Admin only).
+app.MapGet("/api/admin/reports/shop-inventory-summary", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var shops = await dbContext.Shops
+        .AsNoTracking()
+        .OrderBy(shop => shop.Name)
+        .Select(shop => new
+        {
+            shopId = shop.Id,
+            shopName = shop.Name,
+            isActive = shop.IsActive
+        })
+        .ToListAsync();
+
+    var balances = await dbContext.ShopInventoryBalances
+        .AsNoTracking()
+        .ToListAsync();
+
+    var report = shops.Select(shop =>
+    {
+        var shopBalances = balances
+            .Where(balance => balance.ShopId == shop.shopId)
+            .ToList();
+
+        var caps = shopBalances
+            .FirstOrDefault(balance => balance.Product == "Caps")?.Quantity ?? 0m;
+
+        var bottledWater = shopBalances
+            .FirstOrDefault(balance => balance.Product == "BottledWater")?.Quantity ?? 0m;
+
+        var emptyBottles = shopBalances
+            .FirstOrDefault(balance => balance.Product == "EmptyBottles")?.Quantity ?? 0m;
+
+        return new
+        {
+            shop.shopId,
+            shop.shopName,
+            shop.isActive,
+            capsQuantity = caps,
+            bottledWaterQuantity = bottledWater,
+            emptyBottlesQuantity = emptyBottles,
+            totalUnits = caps + bottledWater + emptyBottles
+        };
+    }).ToList();
+
+    return Results.Ok(report);
+})
+.RequireAuthorization("AdminOnly");
+
+
+
+// GET: Stock movement report for all shops or one selected shop (Admin only).
+app.MapGet("/api/admin/reports/stock-movement",
+    async (
+        DateOnly? startDate,
+        DateOnly? endDate,
+        Guid? shopId,
+        StoreOperationsDbContext dbContext) =>
+    {
+        if (startDate is null || endDate is null)
+        {
+            return Results.BadRequest(new
+            {
+                message = "Both startDate and endDate are required."
+            });
+        }
+
+        if (startDate.Value > endDate.Value)
+        {
+            return Results.BadRequest(new
+            {
+                message = "Start date cannot be later than end date."
+            });
+        }
+
+        TimeZoneInfo kenyaTimeZone;
+
+        try
+        {
+            kenyaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            kenyaTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+                "E. Africa Standard Time");
+        }
+
+        var endExclusiveLocal = endDate.Value
+            .AddDays(1)
+            .ToDateTime(TimeOnly.MinValue);
+
+        var endExclusiveUtc = TimeZoneInfo.ConvertTimeToUtc(
+            endExclusiveLocal,
+            kenyaTimeZone);
+
+        var shopsQuery = dbContext.Shops.AsNoTracking();
+
+        if (shopId.HasValue)
+        {
+            shopsQuery = shopsQuery.Where(s => s.Id == shopId.Value);
+        }
+
+        var shops = await shopsQuery
+            .OrderBy(s => s.Name)
+            .ToListAsync();
+
+        if (shops.Count == 0)
+        {
+            return Results.Ok(Array.Empty<object>());
+        }
+
+        var shopIds = shops.Select(s => s.Id).ToList();
+
+        var replenishments = await dbContext.StockReplenishmentRecords
+            .AsNoTracking()
+            .Where(r =>
+                shopIds.Contains(r.ShopId) &&
+                r.SubmittedAtUtc < endExclusiveUtc)
+            .ToListAsync();
+
+        var stockCounts = await dbContext.StockCountRecords
+            .AsNoTracking()
+            .Where(r =>
+                shopIds.Contains(r.ShopId) &&
+                r.BusinessDate <= endDate.Value)
+            .ToListAsync();
+
+        DateOnly GetKenyaBusinessDate(DateTime submittedAtUtc)
+        {
+            var utcDateTime = DateTime.SpecifyKind(
+                submittedAtUtc,
+                DateTimeKind.Utc);
+
+            var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+                utcDateTime,
+                kenyaTimeZone);
+
+            return DateOnly.FromDateTime(kenyaDateTime);
+        }
+
+        var report = shops.Select(shop =>
+        {
+            var shopReplenishments = replenishments
+                .Where(r => r.ShopId == shop.Id)
+                .ToList();
+
+            var shopStockCounts = stockCounts
+                .Where(r => r.ShopId == shop.Id)
+                .ToList();
+
+            // The first replenishment establishes the shop's inventory baseline.
+            var hasInventoryBaseline = shopReplenishments.Count > 0;
+
+            decimal GetOpeningStock(
+                Func<StockReplenishmentRecord, decimal> quantity,
+                Func<StockCountRecord, decimal> stockOut)
+            {
+                if (!hasInventoryBaseline)
+                    return 0m;
+
+                var receivedBeforePeriod = shopReplenishments
+                    .Where(r => GetKenyaBusinessDate(r.SubmittedAtUtc) < startDate.Value)
+                    .Sum(quantity);
+
+                var stockOutBeforePeriod = shopStockCounts
+                    .Where(r => r.BusinessDate < startDate.Value)
+                    .Sum(stockOut);
+
+                return receivedBeforePeriod - stockOutBeforePeriod;
+            }
+
+            decimal GetReceived(
+                Func<StockReplenishmentRecord, decimal> quantity)
+            {
+                if (!hasInventoryBaseline)
+                    return 0m;
+
+                return shopReplenishments
+                    .Where(r =>
+                    {
+                        var businessDate = GetKenyaBusinessDate(r.SubmittedAtUtc);
+                        return businessDate >= startDate.Value &&
+                               businessDate <= endDate.Value;
+                    })
+                    .Sum(quantity);
+            }
+
+            decimal GetStockOut(
+                Func<StockCountRecord, decimal> stockOut)
+            {
+                if (!hasInventoryBaseline)
+                    return 0m;
+
+                return shopStockCounts
+                    .Where(r =>
+                        r.BusinessDate >= startDate.Value &&
+                        r.BusinessDate <= endDate.Value)
+                    .Sum(stockOut);
+            }
+
+            var capsOpening = GetOpeningStock(
+                r => r.CapsQuantity,
+                r => r.CapsStockOut);
+
+            var capsReceived = GetReceived(r => r.CapsQuantity);
+            var capsStockOut = GetStockOut(r => r.CapsStockOut);
+
+            var bottledWaterOpening = GetOpeningStock(
+                r => r.BottledWaterQuantity,
+                r => r.BottledWaterStockOut);
+
+            var bottledWaterReceived = GetReceived(
+                r => r.BottledWaterQuantity);
+
+            var bottledWaterStockOut = GetStockOut(
+                r => r.BottledWaterStockOut);
+
+            var emptyBottlesOpening = GetOpeningStock(
+                r => r.EmptyBottlesQuantity,
+                r => r.EmptyBottlesStockOut);
+
+            var emptyBottlesReceived = GetReceived(
+                r => r.EmptyBottlesQuantity);
+
+            var emptyBottlesStockOut = GetStockOut(
+                r => r.EmptyBottlesStockOut);
+
+            return new
+            {
+                shopId = shop.Id,
+                shopName = shop.Name,
+                isActive = shop.IsActive,
+                hasInventoryBaseline,
+
+                capsOpeningStock = capsOpening,
+                capsReceived,
+                capsStockOut,
+                capsClosingStock = capsOpening + capsReceived - capsStockOut,
+
+                bottledWaterOpeningStock = bottledWaterOpening,
+                bottledWaterReceived,
+                bottledWaterStockOut,
+                bottledWaterClosingStock =
+                    bottledWaterOpening + bottledWaterReceived - bottledWaterStockOut,
+
+                emptyBottlesOpeningStock = emptyBottlesOpening,
+                emptyBottlesReceived,
+                emptyBottlesStockOut,
+                emptyBottlesClosingStock =
+                    emptyBottlesOpening + emptyBottlesReceived - emptyBottlesStockOut
+            };
+        }).ToList();
+
+        return Results.Ok(report);
+    })
+    .RequireAuthorization("AdminOnly");
+
+// GET: List submitted stock replenishments and their saved prices (Admin only).
+app.MapGet("/api/admin/stock-replenishments", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var records =
+        await (
+            from record in dbContext.StockReplenishmentRecords.AsNoTracking()
+            join shop in dbContext.Shops.AsNoTracking()
+                on record.ShopId equals shop.Id
+            join employee in dbContext.Users.AsNoTracking()
+                on record.SubmittedByUserId equals employee.Id
+            orderby record.SubmittedAtUtc descending
+            select new
+            {
+                id = record.Id,
+                shopId = record.ShopId,
+                shopName = shop.Name,
+                submittedBy = employee.FullName,
+                submittedAtUtc = record.SubmittedAtUtc,
+
+                capsQuantity = record.CapsQuantity,
+                capsBatchNumber = record.CapsBatchNumber,
+                capsBuyingPrice = record.CapsBuyingPrice,
+                capsSellingPrice = record.CapsSellingPrice,
+
+                bottledWaterQuantity = record.BottledWaterQuantity,
+                bottledWaterBatchNumber = record.BottledWaterBatchNumber,
+                bottledWaterBuyingPrice = record.BottledWaterBuyingPrice,
+                bottledWaterSellingPrice = record.BottledWaterSellingPrice,
+
+                emptyBottlesQuantity = record.EmptyBottlesQuantity,
+                emptyBottlesBatchNumber = record.EmptyBottlesBatchNumber,
+                emptyBottlesBuyingPrice = record.EmptyBottlesBuyingPrice,
+                emptyBottlesSellingPrice = record.EmptyBottlesSellingPrice
+            })
+        .ToListAsync();
+
+    return Results.Ok(records);
+})
+.RequireAuthorization("AdminOnly");
+
+// PUT: Save buying and selling prices for received products (Admin only).
+app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
+    Guid id,
+    UpdateStockReplenishmentPricesRequest request,
+    StoreOperationsDbContext dbContext) =>
+{
+    // Each product must have both prices supplied together.
+    if ((request.CapsBuyingPrice is null) !=
+            (request.CapsSellingPrice is null) ||
+        (request.BottledWaterBuyingPrice is null) !=
+            (request.BottledWaterSellingPrice is null) ||
+        (request.EmptyBottlesBuyingPrice is null) !=
+            (request.EmptyBottlesSellingPrice is null))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Enter both buying price and selling price for each product."
+        });
+    }
+
+    var hasCapsPrices = request.CapsBuyingPrice.HasValue;
+    var hasBottledWaterPrices = request.BottledWaterBuyingPrice.HasValue;
+    var hasEmptyBottlesPrices = request.EmptyBottlesBuyingPrice.HasValue;
+
+    if (!hasCapsPrices && !hasBottledWaterPrices && !hasEmptyBottlesPrices)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Provide prices for at least one received product."
+        });
+    }
+
+    var prices = new[]
+    {
+        request.CapsBuyingPrice,
+        request.CapsSellingPrice,
+        request.BottledWaterBuyingPrice,
+        request.BottledWaterSellingPrice,
+        request.EmptyBottlesBuyingPrice,
+        request.EmptyBottlesSellingPrice
+    };
+
+    if (prices.Any(price => price < 0))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Prices cannot be negative."
+        });
+    }
+
+    var record = await dbContext.StockReplenishmentRecords
+        .FirstOrDefaultAsync(item => item.Id == id);
+
+    if (record is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Stock replenishment record not found."
+        });
+    }
+
+    if (hasCapsPrices && record.CapsQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Caps were not received in this replenishment."
+        });
+    }
+
+    if (hasBottledWaterPrices && record.BottledWaterQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Bottled Water was not received in this replenishment."
+        });
+    }
+
+    if (hasEmptyBottlesPrices && record.EmptyBottlesQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Empty Bottles were not received in this replenishment."
+        });
+    }
+
+    // Update price fields only. Stock quantities and batch numbers are untouched.
+    if (hasCapsPrices)
+    {
+        record.CapsBuyingPrice = request.CapsBuyingPrice;
+        record.CapsSellingPrice = request.CapsSellingPrice;
+    }
+
+    if (hasBottledWaterPrices)
+    {
+        record.BottledWaterBuyingPrice = request.BottledWaterBuyingPrice;
+        record.BottledWaterSellingPrice = request.BottledWaterSellingPrice;
+    }
+
+    if (hasEmptyBottlesPrices)
+    {
+        record.EmptyBottlesBuyingPrice = request.EmptyBottlesBuyingPrice;
+        record.EmptyBottlesSellingPrice = request.EmptyBottlesSellingPrice;
+    }
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = "Product prices saved successfully.",
+        recordId = record.Id
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+app.Run();
+
+public record FirstAdminRegistrationRequest(
+    string FullName,
+    string Email,
+    string? PhoneNumber,
+    string Password,
+    string SetupCode);
+
+public record CreateShopRequest(
+    string Name,
+    string Code,
+    string PhysicalAddress,
+    string County,
+    string Town,
+    decimal Latitude,
+    decimal Longitude,
+    string? ManagerName
+);
+public record UpdateShopRequest(
+    string Name,
+    string Code,
+    string PhysicalAddress,
+    string County,
+    string Town,
+    decimal Latitude,
+    decimal Longitude,
+    string? ManagerName,
+    bool IsActive
+);
+
+public record UpdateStockReplenishmentPricesRequest(
+    decimal? CapsBuyingPrice,
+    decimal? CapsSellingPrice,
+    decimal? BottledWaterBuyingPrice,
+    decimal? BottledWaterSellingPrice,
+    decimal? EmptyBottlesBuyingPrice,
+    decimal? EmptyBottlesSellingPrice
+);
+

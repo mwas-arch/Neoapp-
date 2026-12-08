@@ -35,6 +35,8 @@ public partial class App : Application
                 new InventorySummaryService(httpClient, authService);
             var stockMovementService =
                 new StockMovementService(httpClient, authService);
+            var productSalesVsCashPaybillService =
+                new ProductSalesVsCashPaybillService(httpClient, authService);
 
             desktop.MainWindow = new MainWindow
             {
@@ -45,7 +47,8 @@ public partial class App : Application
                     stockReplenishmentService,
                     stockCountService,
                     inventorySummaryService,
-                    stockMovementService)
+                    stockMovementService,
+                    productSalesVsCashPaybillService)
             };
         }
 

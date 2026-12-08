@@ -80,6 +80,13 @@
                             Background="Transparent"
                             Foreground="White"
                             Command="{Binding ShowStockMovementCommand}"/>
+
+                   <Button Content="Product Sales vs Cash and Paybill"
+                           HorizontalContentAlignment="Left"
+                           Padding="16,13"
+                           Background="Transparent"
+                           Foreground="White"
+                           Command="{Binding ShowProductSalesVsCashPaybillCommand}"/>
                 </StackPanel>
 
                 <!-- LOGOUT -->

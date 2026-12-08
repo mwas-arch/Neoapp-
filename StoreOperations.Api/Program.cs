@@ -2102,6 +2102,25 @@ app.MapPost("/api/stock-counts", async (
     record.BottledWaterQuantity = request.BottledWaterQuantity;
     record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
 
+    // Preserve the incremental stock-out from this particular submission
+    // for accurate FIFO valuation in the sales report.
+    var stockOutEvent = new StockOutEvent
+    {
+        ShopId = shop.Id,
+        StockCountRecord = record,
+        SubmittedByUserId = userId,
+        BusinessDate = businessDate,
+        SubmittedAtUtc = submittedAtUtc,
+
+        CapsQuantity = availableCaps - request.CapsQuantity,
+        BottledWaterQuantity =
+            availableBottledWater - request.BottledWaterQuantity,
+        EmptyBottlesQuantity =
+            availableEmptyBottles - request.EmptyBottlesQuantity
+    };
+
+    dbContext.StockOutEvents.Add(stockOutEvent);
+
     await dbContext.SaveChangesAsync();
 
     return Results.Ok(new
@@ -2837,6 +2856,464 @@ app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
     });
 })
 .RequireAuthorization("AdminOnly");
+
+
+// GET: Product sales versus Cash and Paybill, valued using FIFO batch selling prices.
+app.MapGet("/api/admin/reports/product-sales-vs-cash-paybill",
+    async (
+        DateOnly? startDate,
+        DateOnly? endDate,
+        Guid? shopId,
+        StoreOperationsDbContext dbContext) =>
+    {
+        if (startDate is null || endDate is null)
+        {
+            return Results.BadRequest(new
+            {
+                message = "Please provide both startDate and endDate."
+            });
+        }
+
+        if (startDate.Value > endDate.Value)
+        {
+            return Results.BadRequest(new
+            {
+                message = "Start date cannot be after end date."
+            });
+        }
+
+        TimeZoneInfo kenyaTimeZone;
+
+        try
+        {
+            kenyaTimeZone =
+                TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            kenyaTimeZone =
+                TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+        }
+
+        DateOnly GetKenyaBusinessDate(DateTime submittedAtUtc)
+        {
+            var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(submittedAtUtc, DateTimeKind.Utc),
+                kenyaTimeZone);
+
+            return DateOnly.FromDateTime(kenyaDateTime);
+        }
+
+        var endExclusiveLocal = endDate.Value
+            .AddDays(1)
+            .ToDateTime(TimeOnly.MinValue);
+
+        var endExclusiveUtc = TimeZoneInfo.ConvertTimeToUtc(
+            endExclusiveLocal,
+            kenyaTimeZone);
+
+        var shopsQuery = dbContext.Shops.AsNoTracking();
+
+        if (shopId.HasValue)
+        {
+            shopsQuery = shopsQuery.Where(s => s.Id == shopId.Value);
+        }
+
+        var shops = await shopsQuery
+            .OrderBy(s => s.Name)
+            .ToListAsync();
+
+        var shopIds = shops.Select(s => s.Id).ToList();
+
+        // Load all replenishments up to the report end date.
+        // Earlier batches are required to calculate FIFO correctly.
+        var replenishments = await dbContext.StockReplenishmentRecords
+            .AsNoTracking()
+            .Where(r =>
+                shopIds.Contains(r.ShopId) &&
+                r.SubmittedAtUtc < endExclusiveUtc)
+            .ToListAsync();
+
+        // Load timestamped stock-out events up to the report end date.
+        var stockOutEvents = await dbContext.StockOutEvents
+            .AsNoTracking()
+            .Where(e =>
+                shopIds.Contains(e.ShopId) &&
+                e.BusinessDate <= endDate.Value)
+            .ToListAsync();
+
+        // Load daily stock-count totals for legacy stock-out reconstruction.
+        var stockCounts = await dbContext.StockCountRecords
+            .AsNoTracking()
+            .Where(r =>
+                shopIds.Contains(r.ShopId) &&
+                r.BusinessDate <= endDate.Value)
+            .ToListAsync();
+
+        // Financial figures come only from DailyFinancialRecords.
+        var financialRecords = await dbContext.DailyFinancialRecords
+            .AsNoTracking()
+            .Where(r =>
+                shopIds.Contains(r.ShopId) &&
+                r.BusinessDate >= startDate.Value &&
+                r.BusinessDate <= endDate.Value)
+            .ToListAsync();
+
+        (
+            decimal StockOutQuantity,
+            decimal ValuedSalesAmount,
+            decimal? ExpectedSalesValue,
+            decimal MissingPriceQuantity,
+            decimal UnallocatedStockOutQuantity,
+            decimal ReconstructedStockOutQuantity,
+            bool IsValuationComplete
+        ) BuildProductReport(
+            Guid currentShopId,
+            Func<StockReplenishmentRecord, decimal> getReceived,
+            Func<StockReplenishmentRecord, decimal?> getSellingPrice,
+            Func<StockOutEvent, decimal> getEventQuantity,
+            Func<StockCountRecord, decimal> getDailyStockOut)
+        {
+            var shopReplenishments = replenishments
+                .Where(r => r.ShopId == currentShopId)
+                .ToList();
+
+            var shopEvents = stockOutEvents
+                .Where(e => e.ShopId == currentShopId)
+                .ToList();
+
+            var shopCounts = stockCounts
+                .Where(r => r.ShopId == currentShopId)
+                .ToList();
+
+            // Timestamp, priority, business date, quantity, selling price,
+            // is replenishment, is reconstructed historical stock-out.
+            var ledger = new List<(
+                DateTime TimestampUtc,
+                int Priority,
+                DateOnly BusinessDate,
+                decimal Quantity,
+                decimal? SellingPrice,
+                bool IsReplenishment,
+                bool IsReconstructed
+            )>();
+
+            foreach (var replenishment in shopReplenishments)
+            {
+                var quantity = getReceived(replenishment);
+
+                if (quantity <= 0)
+                    continue;
+
+                ledger.Add((
+                    replenishment.SubmittedAtUtc,
+                    0,
+                    GetKenyaBusinessDate(replenishment.SubmittedAtUtc),
+                    quantity,
+                    getSellingPrice(replenishment),
+                    true,
+                    false
+                ));
+            }
+
+            foreach (var stockEvent in shopEvents)
+            {
+                var quantity = getEventQuantity(stockEvent);
+
+                if (quantity <= 0)
+                    continue;
+
+                ledger.Add((
+                    stockEvent.SubmittedAtUtc,
+                    2,
+                    stockEvent.BusinessDate,
+                    quantity,
+                    null,
+                    false,
+                    false
+                ));
+            }
+
+            // Reconstruct any part of the old daily stock-out total that
+            // is not represented by individual StockOutEvent rows.
+            foreach (var count in shopCounts)
+            {
+                var relatedEvents = shopEvents
+                    .Where(e => e.StockCountRecordId == count.Id)
+                    .ToList();
+
+                var recordedEventQuantity = relatedEvents
+                    .Sum(getEventQuantity);
+
+                var legacyResidual =
+                    getDailyStockOut(count) - recordedEventQuantity;
+
+                if (legacyResidual <= 0)
+                    continue;
+
+                // If events exist, place the legacy residual immediately
+                // before the earliest event. Its exact historical time
+                // is unknown, so the report flags it as reconstructed.
+                var reconstructedTimestamp = relatedEvents.Count > 0
+                    ? relatedEvents.Min(e => e.SubmittedAtUtc)
+                    : count.SubmittedAtUtc;
+
+                ledger.Add((
+                    reconstructedTimestamp,
+                    1,
+                    count.BusinessDate,
+                    legacyResidual,
+                    null,
+                    false,
+                    true
+                ));
+            }
+
+            ledger = ledger
+                .Where(entry => entry.BusinessDate <= endDate.Value)
+                .OrderBy(entry => entry.TimestampUtc)
+                .ThenBy(entry => entry.Priority)
+                .ToList();
+
+            // Each replenishment is a separate FIFO batch.
+            var batches = new List<(
+                decimal RemainingQuantity,
+                decimal? SellingPrice
+            )>();
+
+            decimal stockOutInPeriod = 0m;
+            decimal valuedSalesAmount = 0m;
+            decimal missingPriceQuantity = 0m;
+            decimal unallocatedQuantity = 0m;
+            decimal reconstructedQuantity = 0m;
+
+            foreach (var entry in ledger)
+            {
+                if (entry.IsReplenishment)
+                {
+                    batches.Add((
+                        entry.Quantity,
+                        entry.SellingPrice
+                    ));
+
+                    continue;
+                }
+
+                var isInPeriod =
+                    entry.BusinessDate >= startDate.Value &&
+                    entry.BusinessDate <= endDate.Value;
+
+                if (isInPeriod)
+                {
+                    stockOutInPeriod += entry.Quantity;
+
+                    if (entry.IsReconstructed)
+                    {
+                        reconstructedQuantity += entry.Quantity;
+                    }
+                }
+
+                var quantityToAllocate = entry.Quantity;
+
+                // Consume the oldest batch quantities first.
+                for (var i = 0;
+                     i < batches.Count && quantityToAllocate > 0;
+                     i++)
+                {
+                    var batch = batches[i];
+
+                    if (batch.RemainingQuantity <= 0)
+                        continue;
+
+                    var consumed = Math.Min(
+                        batch.RemainingQuantity,
+                        quantityToAllocate);
+
+                    if (isInPeriod)
+                    {
+                        if (batch.SellingPrice.HasValue)
+                        {
+                            valuedSalesAmount +=
+                                consumed * batch.SellingPrice.Value;
+                        }
+                        else
+                        {
+                            missingPriceQuantity += consumed;
+                        }
+                    }
+
+                    batches[i] = (
+                        batch.RemainingQuantity - consumed,
+                        batch.SellingPrice
+                    );
+
+                    quantityToAllocate -= consumed;
+                }
+
+                if (isInPeriod && quantityToAllocate > 0)
+                {
+                    unallocatedQuantity += quantityToAllocate;
+                }
+            }
+
+            var isComplete =
+                missingPriceQuantity == 0m &&
+                unallocatedQuantity == 0m;
+
+            return (
+                stockOutInPeriod,
+                valuedSalesAmount,
+                isComplete ? valuedSalesAmount : null,
+                missingPriceQuantity,
+                unallocatedQuantity,
+                reconstructedQuantity,
+                isComplete
+            );
+        }
+
+        var report = shops.Select(shop =>
+        {
+            var caps = BuildProductReport(
+                shop.Id,
+                r => r.CapsQuantity,
+                r => r.CapsSellingPrice,
+                e => e.CapsQuantity,
+                r => r.CapsStockOut);
+
+            var bottledWater = BuildProductReport(
+                shop.Id,
+                r => r.BottledWaterQuantity,
+                r => r.BottledWaterSellingPrice,
+                e => e.BottledWaterQuantity,
+                r => r.BottledWaterStockOut);
+
+            var emptyBottles = BuildProductReport(
+                shop.Id,
+                r => r.EmptyBottlesQuantity,
+                r => r.EmptyBottlesSellingPrice,
+                e => e.EmptyBottlesQuantity,
+                r => r.EmptyBottlesStockOut);
+
+            var shopFinancials = financialRecords
+                .Where(r => r.ShopId == shop.Id)
+                .ToList();
+
+            var cashReceived = shopFinancials.Sum(r => r.CashSales);
+            var paybillReceived = shopFinancials.Sum(r => r.PaybillSales);
+            var totalReceived = cashReceived + paybillReceived;
+            var financialSubmissionCount = shopFinancials.Count;
+            var financialSubmissionStatus = financialSubmissionCount > 0
+                ? "Submitted"
+                : "Not Submitted";
+
+            var isValuationComplete =
+                caps.IsValuationComplete &&
+                bottledWater.IsValuationComplete &&
+                emptyBottles.IsValuationComplete;
+
+            decimal? expectedProductSales = isValuationComplete
+                ? caps.ValuedSalesAmount +
+                  bottledWater.ValuedSalesAmount +
+                  emptyBottles.ValuedSalesAmount
+                : null;
+
+            decimal? difference =
+                financialSubmissionCount > 0 && expectedProductSales.HasValue
+                    ? totalReceived - expectedProductSales.Value
+                    : null;
+
+            return new
+            {
+                shopId = shop.Id,
+                shopName = shop.Name,
+                isActive = shop.IsActive,
+
+                cashReceived,
+                paybillReceived,
+                totalReceived,
+                financialSubmissionCount,
+                financialSubmissionStatus,
+
+                expectedProductSales,
+                difference,
+
+                isValuationComplete,
+
+                missingPriceQuantity =
+                    caps.MissingPriceQuantity +
+                    bottledWater.MissingPriceQuantity +
+                    emptyBottles.MissingPriceQuantity,
+
+                unallocatedStockOutQuantity =
+                    caps.UnallocatedStockOutQuantity +
+                    bottledWater.UnallocatedStockOutQuantity +
+                    emptyBottles.UnallocatedStockOutQuantity,
+
+                reconstructedStockOutQuantity =
+                    caps.ReconstructedStockOutQuantity +
+                    bottledWater.ReconstructedStockOutQuantity +
+                    emptyBottles.ReconstructedStockOutQuantity,
+
+                products = new
+                {
+                    caps = new
+                    {
+                        stockOutQuantity = caps.StockOutQuantity,
+                        valuedSalesAmount = caps.ValuedSalesAmount,
+                        expectedSalesValue = caps.ExpectedSalesValue,
+                        missingPriceQuantity = caps.MissingPriceQuantity,
+                        unallocatedStockOutQuantity =
+                            caps.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity =
+                            caps.ReconstructedStockOutQuantity,
+                        isValuationComplete = caps.IsValuationComplete
+                    },
+
+                    bottledWater = new
+                    {
+                        stockOutQuantity = bottledWater.StockOutQuantity,
+                        valuedSalesAmount = bottledWater.ValuedSalesAmount,
+                        expectedSalesValue = bottledWater.ExpectedSalesValue,
+                        missingPriceQuantity =
+                            bottledWater.MissingPriceQuantity,
+                        unallocatedStockOutQuantity =
+                            bottledWater.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity =
+                            bottledWater.ReconstructedStockOutQuantity,
+                        isValuationComplete =
+                            bottledWater.IsValuationComplete
+                    },
+
+                    emptyBottles = new
+                    {
+                        stockOutQuantity = emptyBottles.StockOutQuantity,
+                        valuedSalesAmount = emptyBottles.ValuedSalesAmount,
+                        expectedSalesValue = emptyBottles.ExpectedSalesValue,
+                        missingPriceQuantity =
+                            emptyBottles.MissingPriceQuantity,
+                        unallocatedStockOutQuantity =
+                            emptyBottles.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity =
+                            emptyBottles.ReconstructedStockOutQuantity,
+                        isValuationComplete =
+                            emptyBottles.IsValuationComplete
+                    }
+                }
+            };
+        }).ToList();
+
+        return Results.Ok(new
+        {
+            startDate = startDate.Value,
+            endDate = endDate.Value,
+            note = "Stock out represents products sold or otherwise used. " +
+                   "The comparison with Cash and Paybill is indicative, " +
+                   "not proof that every stock-out unit was sold.",
+            shops = report
+        });
+    })
+    .RequireAuthorization("AdminOnly");
+
 
 app.Run();
 

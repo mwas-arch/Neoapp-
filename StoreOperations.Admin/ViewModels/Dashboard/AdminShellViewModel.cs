@@ -16,6 +16,7 @@ public partial class AdminShellViewModel : ObservableObject
     private readonly StockCountService _stockCountService;
     private readonly InventorySummaryService _inventorySummaryService;
     private readonly StockMovementService _stockMovementService;
+    private readonly ProductSalesVsCashPaybillService _productSalesVsCashPaybillService;
 
     [ObservableProperty]
     private string pageTitle = "Dashboard";
@@ -32,7 +33,8 @@ public partial class AdminShellViewModel : ObservableObject
         StockReplenishmentService stockReplenishmentService,
         StockCountService stockCountService,
         InventorySummaryService inventorySummaryService,
-        StockMovementService stockMovementService)
+        StockMovementService stockMovementService,
+        ProductSalesVsCashPaybillService productSalesVsCashPaybillService)
     {
         _employeeService = employeeService;
         _shopService = shopService;
@@ -40,6 +42,7 @@ public partial class AdminShellViewModel : ObservableObject
         _stockCountService = stockCountService;
         _inventorySummaryService = inventorySummaryService;
         _stockMovementService = stockMovementService;
+        _productSalesVsCashPaybillService = productSalesVsCashPaybillService;
 
         CurrentPage = new DashboardView(_employeeService);
     }
@@ -131,6 +134,24 @@ public partial class AdminShellViewModel : ObservableObject
             _shopService);
 
         CurrentPage = new StockMovementView
+        {
+            DataContext = viewModel
+        };
+
+        viewModel.LoadRecordsCommand.Execute(null);
+    }
+
+
+    [RelayCommand]
+    private void ShowProductSalesVsCashPaybill()
+    {
+        PageTitle = "Product Sales vs Cash and Paybill";
+
+        var viewModel = new ProductSalesVsCashPaybillViewModel(
+            _productSalesVsCashPaybillService,
+            _shopService);
+
+        CurrentPage = new ProductSalesVsCashPaybillView
         {
             DataContext = viewModel
         };

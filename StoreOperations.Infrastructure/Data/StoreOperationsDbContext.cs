@@ -25,6 +25,9 @@ public class StoreOperationsDbContext
     public DbSet<StockCountRecord> StockCountRecords
         => Set<StockCountRecord>();
 
+    public DbSet<StockOutEvent> StockOutEvents
+        => Set<StockOutEvent>();
+
     public DbSet<DailyFinancialRecord> DailyFinancialRecords
         => Set<DailyFinancialRecord>();
 
@@ -174,6 +177,43 @@ public class StoreOperationsDbContext
 
         builder.Entity<StockCountRecord>()
             .Property(record => record.EmptyBottlesStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .HasOne(eventRecord => eventRecord.Shop)
+            .WithMany()
+            .HasForeignKey(eventRecord => eventRecord.ShopId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<StockOutEvent>()
+            .HasOne(eventRecord => eventRecord.StockCountRecord)
+            .WithMany()
+            .HasForeignKey(eventRecord => eventRecord.StockCountRecordId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<StockOutEvent>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(eventRecord => eventRecord.SubmittedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<StockOutEvent>()
+            .HasIndex(eventRecord => new
+            {
+                eventRecord.ShopId,
+                eventRecord.SubmittedAtUtc
+            });
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.CapsQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.BottledWaterQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.EmptyBottlesQuantity)
             .HasPrecision(18, 3);
 
         builder.Entity<StockReplenishmentRecord>()

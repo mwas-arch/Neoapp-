@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
+             x:Class="StoreOperations.Admin.Views.Dashboard.AdminShellView"
+             x:DataType="vm:AdminShellViewModel">
+    <Grid ColumnDefinitions="250,*"
+          Background="#F3F5F9">
+
+        <!-- LEFT SIDEBAR -->
+        <!-- LEFT SIDEBAR -->
+        <Border Grid.Column="0"
+                Background="#172B4D">
+
+            <Grid RowDefinitions="Auto,*,Auto">
+
+                <!-- SIDEBAR HEADER -->
+                <StackPanel Grid.Row="0"
+                            Margin="22,28,22,30"
+                            Spacing="8">
+
+                    <TextBlock Text="STOREOPERATIONS"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Foreground="White"/>
+
+                    <TextBlock Text="ADMIN PORTAL"
+                               FontSize="11"
+                               Foreground="#AAB9D0"/>
+
+                </StackPanel>
+
+                <!-- NAVIGATION -->
+                <StackPanel Grid.Row="1"
+                            Margin="12"
+                            Spacing="8">
+
+                    <Button Content="Dashboard"
+                            HorizontalContentAlignment="Left"
+                            Padding="16,13"
+                            Background="#174EA6"
+                            Foreground="White"
+                            Command="{Binding ShowDashboardCommand}"/>
+
+                    <Button Content="Employee Management"
+                            HorizontalContentAlignment="Left"
+                            Padding="16,13"
+                            Background="Transparent"
+                            Foreground="White"
+                            Command="{Binding ShowEmployeesCommand}"/>
+                    <Button Content="Shop Management"
+                            HorizontalContentAlignment="Left"
+                            Padding="16,13"
+                            Background="Transparent"
+                            Foreground="White"
+                            Command="{Binding ShowShopsCommand}"/>
+                   <Button Content="Stock Replenishments"
+                           HorizontalContentAlignment="Left"
+                           Padding="16,13"
+                           Background="Transparent"
+                           Foreground="White"
+                           Command="{Binding ShowStockReplenishmentsCommand}"/>
+
+                   <Button Content="Stock Counts"
+                           HorizontalContentAlignment="Left"
+                           Padding="16,13"
+                           Background="Transparent"
+                           Foreground="White"
+                           Command="{Binding ShowStockCountsCommand}"/>
+
+                    <Button Content="Shop Inventory Summary"
+                            HorizontalContentAlignment="Left"
+                            Padding="16,13"
+                            Background="Transparent"
+                            Foreground="White"
+                            Command="{Binding ShowInventorySummaryCommand}"/>
+
+                    <Button Content="Stock Movement Report"
+                            HorizontalContentAlignment="Left"
+                            Padding="16,13"
+                            Background="Transparent"
+                            Foreground="White"
+                            Command="{Binding ShowStockMovementCommand}"/>
+                </StackPanel>
+
+                <!-- LOGOUT -->
+                <Button Grid.Row="2"
+                        Content="LOG OUT"
+                        HorizontalAlignment="Stretch"
+                        Margin="15"
+                        Padding="14"
+                        Background="#C0392B"
+                        Foreground="White"
+                        FontWeight="Bold"
+                        Command="{ReflectionBinding $parent[Window].DataContext.LogoutCommand}"/>
+
+            </Grid>
+
+        </Border>
+        <!-- MAIN CONTENT -->
+        <Grid Grid.Column="1"
+              RowDefinitions="75,*">
+
+            <Border Grid.Row="0"
+                    Background="White"
+                    Padding="25">
+
+                <Grid ColumnDefinitions="*,Auto">
+
+                    <TextBlock Text="{Binding PageTitle}"
+                               FontSize="21"
+                               FontWeight="Bold"
+                               Foreground="#172B4D"
+                               VerticalAlignment="Center"/>
+
+                    <TextBlock Grid.Column="1"
+                               Text="Administrator"
+                               Foreground="#778399"
+                               VerticalAlignment="Center"/>
+
+                </Grid>
+
+            </Border>
+
+            <ContentControl Grid.Row="1"
+                            Content="{Binding CurrentPage}"/>
+
+        </Grid>
+
+    </Grid>
+
+</UserControl>
