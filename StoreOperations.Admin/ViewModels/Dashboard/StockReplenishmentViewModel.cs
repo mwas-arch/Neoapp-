@@ -14,14 +14,16 @@ public partial class StockReplenishmentViewModel : ObservableObject
     public ObservableCollection<StockReplenishmentPriceItemViewModel> PendingItems
         { get; } = new();
 
+    public ObservableCollection<StockReplenishmentPriceItemViewModel> PricedItems
+        { get; } = new();
+
     [ObservableProperty]
     private bool isBusy;
 
     [ObservableProperty]
     private string statusMessage = string.Empty;
 
-    public StockReplenishmentViewModel(
-        StockReplenishmentService service)
+    public StockReplenishmentViewModel(StockReplenishmentService service)
     {
         _service = service;
     }
@@ -35,42 +37,31 @@ public partial class StockReplenishmentViewModel : ObservableObject
         try
         {
             IsBusy = true;
-            StatusMessage = "Loading pending replenishment prices...";
+            StatusMessage = "Loading replenishment prices...";
 
             var records = await _service.GetRecordsAsync();
 
             PendingItems.Clear();
+            PricedItems.Clear();
 
             foreach (var record in records)
             {
-                AddPendingItem(
-                    record,
-                    "Caps",
-                    record.CapsQuantity,
-                    record.CapsBatchNumber,
-                    record.CapsBuyingPrice,
+                AddProduct(record, "Caps", record.CapsQuantity,
+                    record.CapsBatchNumber, record.CapsBuyingPrice,
                     record.CapsSellingPrice);
 
-                AddPendingItem(
-                    record,
-                    "Bottled Water",
-                    record.BottledWaterQuantity,
-                    record.BottledWaterBatchNumber,
-                    record.BottledWaterBuyingPrice,
+                AddProduct(record, "Bottled Water", record.BottledWaterQuantity,
+                    record.BottledWaterBatchNumber, record.BottledWaterBuyingPrice,
                     record.BottledWaterSellingPrice);
 
-                AddPendingItem(
-                    record,
-                    "Empty Bottles",
-                    record.EmptyBottlesQuantity,
-                    record.EmptyBottlesBatchNumber,
-                    record.EmptyBottlesBuyingPrice,
+                AddProduct(record, "Empty Bottles", record.EmptyBottlesQuantity,
+                    record.EmptyBottlesBatchNumber, record.EmptyBottlesBuyingPrice,
                     record.EmptyBottlesSellingPrice);
             }
 
-            StatusMessage = PendingItems.Count == 0
-                ? "There are no pending product prices."
-                : $"{PendingItems.Count} product(s) require pricing.";
+            StatusMessage =
+                $"{PendingItems.Count} product(s) awaiting prices; " +
+                $"{PricedItems.Count} product(s) with saved prices.";
         }
         catch (Exception ex)
         {
@@ -82,7 +73,7 @@ public partial class StockReplenishmentViewModel : ObservableObject
         }
     }
 
-    private void AddPendingItem(
+    private void AddProduct(
         StockReplenishmentDto record,
         string productName,
         decimal quantity,
@@ -90,15 +81,10 @@ public partial class StockReplenishmentViewModel : ObservableObject
         decimal? buyingPrice,
         decimal? sellingPrice)
     {
-        // Ignore products that were not included in this replenishment.
         if (quantity <= 0)
             return;
 
-        // A product is complete only when both prices are saved.
-        if (buyingPrice.HasValue && sellingPrice.HasValue)
-            return;
-
-        PendingItems.Add(new StockReplenishmentPriceItemViewModel(
+        var item = new StockReplenishmentPriceItemViewModel(
             record.Id,
             record.ShopName,
             record.SubmittedBy,
@@ -108,7 +94,12 @@ public partial class StockReplenishmentViewModel : ObservableObject
             batchNumber,
             buyingPrice,
             sellingPrice,
-            SaveProductPricesAsync));
+            SaveProductPricesAsync);
+
+        if (buyingPrice.HasValue && sellingPrice.HasValue)
+            PricedItems.Add(item);
+        else
+            PendingItems.Add(item);
     }
 
     private async Task SaveProductPricesAsync(
@@ -143,26 +134,25 @@ public partial class StockReplenishmentViewModel : ObservableObject
             var request = new UpdateStockReplenishmentPricesRequest(
                 CapsBuyingPrice: item.ProductName == "Caps" ? buyingPrice : null,
                 CapsSellingPrice: item.ProductName == "Caps" ? sellingPrice : null,
-
                 BottledWaterBuyingPrice:
                     item.ProductName == "Bottled Water" ? buyingPrice : null,
                 BottledWaterSellingPrice:
                     item.ProductName == "Bottled Water" ? sellingPrice : null,
-
                 EmptyBottlesBuyingPrice:
                     item.ProductName == "Empty Bottles" ? buyingPrice : null,
                 EmptyBottlesSellingPrice:
                     item.ProductName == "Empty Bottles" ? sellingPrice : null
             );
 
-            // This request updates prices only. It does not submit stock.
+            // The API updates only prices on the existing replenishment record.
             await _service.SavePricesAsync(item.RecordId, request);
 
-            PendingItems.Remove(item);
+            item.SetSavedPrices(buyingPrice, sellingPrice);
 
-            StatusMessage = PendingItems.Count == 0
-                ? "All submitted product prices have been completed."
-                : $"Prices saved for {item.ProductName}.";
+            if (PendingItems.Remove(item))
+                PricedItems.Add(item);
+
+            StatusMessage = $"Buying and selling prices saved for {item.ProductName}.";
         }
         catch (Exception ex)
         {
@@ -174,9 +164,7 @@ public partial class StockReplenishmentViewModel : ObservableObject
         }
     }
 
-    private static bool TryParsePrice(
-        string value,
-        out decimal price)
+    private static bool TryParsePrice(string value, out decimal price)
     {
         return decimal.TryParse(
             value,
@@ -188,21 +176,14 @@ public partial class StockReplenishmentViewModel : ObservableObject
 
 public partial class StockReplenishmentPriceItemViewModel : ObservableObject
 {
-    private readonly Func<StockReplenishmentPriceItemViewModel, Task>
-        _saveAction;
+    private readonly Func<StockReplenishmentPriceItemViewModel, Task> _saveAction;
 
     public Guid RecordId { get; }
-
     public string ShopName { get; }
-
     public string SubmittedBy { get; }
-
     public DateTime SubmittedAtUtc { get; }
-
     public string ProductName { get; }
-
     public decimal Quantity { get; }
-
     public string? BatchNumber { get; }
 
     [ObservableProperty]
@@ -238,11 +219,16 @@ public partial class StockReplenishmentPriceItemViewModel : ObservableObject
         BatchNumber = batchNumber;
         _saveAction = saveAction;
 
-        BuyingPriceText = buyingPrice?.ToString(
-            CultureInfo.CurrentCulture) ?? string.Empty;
+        SetSavedPrices(buyingPrice, sellingPrice);
+    }
 
-        SellingPriceText = sellingPrice?.ToString(
-            CultureInfo.CurrentCulture) ?? string.Empty;
+    public void SetSavedPrices(decimal? buyingPrice, decimal? sellingPrice)
+    {
+        BuyingPriceText = buyingPrice?.ToString(CultureInfo.CurrentCulture)
+            ?? string.Empty;
+
+        SellingPriceText = sellingPrice?.ToString(CultureInfo.CurrentCulture)
+            ?? string.Empty;
     }
 
     [RelayCommand]

@@ -4,20 +4,19 @@
              x:Class="StoreOperations.Admin.Views.Dashboard.StockReplenishmentsView"
              x:DataType="vm:StockReplenishmentViewModel">
 
-    <Grid RowDefinitions="Auto,*"
-          Margin="25">
+    <Grid RowDefinitions="Auto,*" Margin="25">
 
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto"
               Margin="0,0,0,20">
 
             <StackPanel Spacing="5">
-                <TextBlock Text="Pending Product Prices"
+                <TextBlock Text="Stock Replenishment Prices"
                            FontSize="22"
                            FontWeight="Bold"
                            Foreground="#172B4D"/>
 
-                <TextBlock Text="Enter the buying and selling prices for each submitted product."
+                <TextBlock Text="Manage buying and selling prices for products received at each shop."
                            Foreground="#778399"
                            TextWrapping="Wrap"/>
             </StackPanel>
@@ -29,15 +28,13 @@
                     Command="{Binding LoadRecordsCommand}"/>
         </Grid>
 
-        <Grid Grid.Row="1"
-              RowDefinitions="Auto,*">
+        <Grid Grid.Row="1" RowDefinitions="Auto,*">
 
             <Border Grid.Row="0"
                     Background="#EAF1FC"
                     CornerRadius="6"
                     Padding="12"
                     Margin="0,0,0,15">
-
                 <TextBlock Text="{Binding StatusMessage}"
                            Foreground="#174EA6"
                            TextWrapping="Wrap"/>
@@ -46,124 +43,243 @@
             <ScrollViewer Grid.Row="1"
                           VerticalScrollBarVisibility="Auto">
 
-                <ItemsControl ItemsSource="{Binding PendingItems}">
+                <StackPanel Spacing="24">
 
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:StockReplenishmentPriceItemViewModel">
+                    <!-- PENDING PRODUCTS -->
+                    <StackPanel Spacing="12">
 
-                            <Border Background="White"
-                                    BorderBrush="#DCE2EA"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="18"
-                                    Margin="0,0,0,14">
+                        <TextBlock Text="Pending Product Prices"
+                                   FontSize="19"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
 
-                                <Grid RowDefinitions="Auto,Auto,Auto"
-                                      RowSpacing="12">
+                        <TextBlock Text="Products that still need a buying price or selling price."
+                                   Foreground="#778399"
+                                   TextWrapping="Wrap"/>
 
-                                    <Grid Grid.Row="0"
-                                          ColumnDefinitions="*,Auto">
+                        <ItemsControl ItemsSource="{Binding PendingItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StockReplenishmentPriceItemViewModel">
 
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Text="{Binding ProductName}"
-                                                       FontSize="18"
-                                                       FontWeight="Bold"
-                                                       Foreground="#172B4D"/>
+                                    <Border Background="White"
+                                            BorderBrush="#DCE2EA"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="18"
+                                            Margin="0,0,0,12">
 
-                                            <TextBlock Text="{Binding ShopName}"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="#344563"/>
+                                        <StackPanel Spacing="12">
 
-                                            <TextBlock Text="{Binding SubmittedBy}"
-                                                       Foreground="#778399"/>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{Binding ProductName}"
+                                                               FontSize="17"
+                                                               FontWeight="Bold"
+                                                               Foreground="#172B4D"/>
+                                                    <TextBlock Text="{Binding ShopName}"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#344563"/>
+                                                    <TextBlock Text="{Binding SubmittedBy}"
+                                                               Foreground="#778399"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1"
+                                                            HorizontalAlignment="Right"
+                                                            Spacing="4">
+                                                    <TextBlock Text="SUBMITTED"
+                                                               FontSize="10"
+                                                               FontWeight="Bold"
+                                                               Foreground="#778399"/>
+                                                    <TextBlock Text="{Binding SubmittedAtDisplay}"
+                                                               Foreground="#344563"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Border Background="#F3F5F9"
+                                                    CornerRadius="5"
+                                                    Padding="12">
+                                                <Grid ColumnDefinitions="*,*">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Quantity"
+                                                                   FontSize="11"
+                                                                   Foreground="#778399"/>
+                                                        <TextBlock Text="{Binding Quantity}"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="#172B4D"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                        <TextBlock Text="Batch Number"
+                                                                   FontSize="11"
+                                                                   Foreground="#778399"/>
+                                                        <TextBlock Text="{Binding BatchNumber}"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="#172B4D"
+                                                                   TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+
+                                            <Grid ColumnDefinitions="*,*,Auto"
+                                                  ColumnSpacing="12"
+                                                  VerticalAlignment="Bottom">
+
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Buying Price (BP)"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#344563"/>
+                                                    <TextBox Text="{Binding BuyingPriceText, Mode=TwoWay}"
+                                                             PlaceholderText="Enter buying price"
+                                                             MinWidth="120"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Spacing="6">
+                                                    <TextBlock Text="Selling Price (SP)"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#344563"/>
+                                                    <TextBox Text="{Binding SellingPriceText, Mode=TwoWay}"
+                                                             PlaceholderText="Enter selling price"
+                                                             MinWidth="120"/>
+                                                </StackPanel>
+
+                                                <Button Grid.Column="2"
+                                                        Content="Save Prices"
+                                                        Padding="16,10"
+                                                        VerticalAlignment="Bottom"
+                                                        Background="#174EA6"
+                                                        Foreground="White"
+                                                        Command="{Binding SaveCommand}"/>
+                                            </Grid>
                                         </StackPanel>
-
-                                        <StackPanel Grid.Column="1"
-                                                    HorizontalAlignment="Right"
-                                                    Spacing="4">
-                                            <TextBlock Text="SUBMITTED"
-                                                       FontSize="10"
-                                                       FontWeight="Bold"
-                                                       Foreground="#778399"/>
-
-                                            <TextBlock Text="{Binding SubmittedAtDisplay}"
-                                                       Foreground="#344563"/>
-                                        </StackPanel>
-                                    </Grid>
-
-                                    <Border Grid.Row="1"
-                                            Background="#F3F5F9"
-                                            CornerRadius="5"
-                                            Padding="12">
-
-                                        <Grid ColumnDefinitions="*,*">
-
-                                            <StackPanel Spacing="4">
-                                                <TextBlock Text="Quantity"
-                                                           FontSize="11"
-                                                           Foreground="#778399"/>
-                                                <TextBlock Text="{Binding Quantity}"
-                                                           FontWeight="Bold"
-                                                           Foreground="#172B4D"/>
-                                            </StackPanel>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Spacing="4">
-                                                <TextBlock Text="Batch Number"
-                                                           FontSize="11"
-                                                           Foreground="#778399"/>
-                                                <TextBlock Text="{Binding BatchNumber}"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#172B4D"
-                                                           TextWrapping="Wrap"/>
-                                            </StackPanel>
-
-                                        </Grid>
                                     </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                                    <Grid Grid.Row="2"
-                                          ColumnDefinitions="*,*,Auto"
-                                          ColumnSpacing="12"
-                                          VerticalAlignment="Bottom">
+                        <TextBlock Text="No products are awaiting prices."
+                                   Foreground="#778399"
+                                   IsVisible="{Binding PendingItems.Count, Converter={x:Static ObjectConverters.IsNull}}"/>
 
-                                        <StackPanel Spacing="6">
-                                            <TextBlock Text="Buying Price (BP)"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="#344563"/>
+                    </StackPanel>
 
-                                            <TextBox Text="{Binding BuyingPriceText, Mode=TwoWay}"
-                                                     PlaceholderText="Enter buying price"
-                                                     MinWidth="130"/>
+                    <Border Height="1" Background="#DCE2EA"/>
+
+                    <!-- PRICED PRODUCTS -->
+                    <StackPanel Spacing="12">
+
+                        <TextBlock Text="Priced Products"
+                                   FontSize="19"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+
+                        <TextBlock Text="Review and edit saved buying and selling prices. Changes update prices only, not stock."
+                                   Foreground="#778399"
+                                   TextWrapping="Wrap"/>
+
+                        <ItemsControl ItemsSource="{Binding PricedItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StockReplenishmentPriceItemViewModel">
+
+                                    <Border Background="White"
+                                            BorderBrush="#DCE2EA"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="18"
+                                            Margin="0,0,0,12">
+
+                                        <StackPanel Spacing="12">
+
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{Binding ProductName}"
+                                                               FontSize="17"
+                                                               FontWeight="Bold"
+                                                               Foreground="#172B4D"/>
+                                                    <TextBlock Text="{Binding ShopName}"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#344563"/>
+                                                    <TextBlock Text="{Binding SubmittedBy}"
+                                                               Foreground="#778399"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1"
+                                                            HorizontalAlignment="Right"
+                                                            Spacing="4">
+                                                    <TextBlock Text="SUBMITTED"
+                                                               FontSize="10"
+                                                               FontWeight="Bold"
+                                                               Foreground="#778399"/>
+                                                    <TextBlock Text="{Binding SubmittedAtDisplay}"
+                                                               Foreground="#344563"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Border Background="#F3F5F9"
+                                                    CornerRadius="5"
+                                                    Padding="12">
+                                                <Grid ColumnDefinitions="*,*">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="Quantity"
+                                                                   FontSize="11"
+                                                                   Foreground="#778399"/>
+                                                        <TextBlock Text="{Binding Quantity}"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="#172B4D"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="1" Spacing="4">
+                                                        <TextBlock Text="Batch Number"
+                                                                   FontSize="11"
+                                                                   Foreground="#778399"/>
+                                                        <TextBlock Text="{Binding BatchNumber}"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="#172B4D"
+                                                                   TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+
+                                            <Grid ColumnDefinitions="*,*,Auto"
+                                                  ColumnSpacing="12"
+                                                  VerticalAlignment="Bottom">
+
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Buying Price (BP)"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#344563"/>
+                                                    <TextBox Text="{Binding BuyingPriceText, Mode=TwoWay}"
+                                                             MinWidth="120"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Spacing="6">
+                                                    <TextBlock Text="Selling Price (SP)"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#344563"/>
+                                                    <TextBox Text="{Binding SellingPriceText, Mode=TwoWay}"
+                                                             MinWidth="120"/>
+                                                </StackPanel>
+
+                                                <Button Grid.Column="2"
+                                                        Content="Save Changes"
+                                                        Padding="16,10"
+                                                        VerticalAlignment="Bottom"
+                                                        Background="#174EA6"
+                                                        Foreground="White"
+                                                        Command="{Binding SaveCommand}"/>
+                                            </Grid>
                                         </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                                        <StackPanel Grid.Column="1"
-                                                    Spacing="6">
-                                            <TextBlock Text="Selling Price (SP)"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="#344563"/>
+                        <TextBlock Text="No products have saved prices yet."
+                                   Foreground="#778399"
+                                   IsVisible="{Binding PricedItems.Count, Converter={x:Static ObjectConverters.IsNull}}"/>
 
-                                            <TextBox Text="{Binding SellingPriceText, Mode=TwoWay}"
-                                                     PlaceholderText="Enter selling price"
-                                                     MinWidth="130"/>
-                                        </StackPanel>
+                    </StackPanel>
 
-                                        <Button Grid.Column="2"
-                                                Content="Save Prices"
-                                                Padding="18,10"
-                                                VerticalAlignment="Bottom"
-                                                Background="#174EA6"
-                                                Foreground="White"
-                                                Command="{Binding SaveCommand}"/>
-
-                                    </Grid>
-
-                                </Grid>
-                            </Border>
-
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
+                </StackPanel>
             </ScrollViewer>
         </Grid>
     </Grid>
