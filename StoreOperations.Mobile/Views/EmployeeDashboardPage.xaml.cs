@@ -18,4 +18,11 @@ public partial class EmployeeDashboardPage : ContentPage
     {
         await Shell.Current.GoToAsync(nameof(StockReplenishmentPage));
     }
+    private async void OnExpensesSalesClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(ExpenseRecordingPage));
+    }
+
 }

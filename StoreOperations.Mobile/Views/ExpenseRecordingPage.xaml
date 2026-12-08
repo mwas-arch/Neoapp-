@@ -16,7 +16,7 @@
                 TextColor="#172033" />
 
             <Label
-                Text="Record the expenses incurred during this stock count."
+                Text="Record the expenses incurred by your shop for the business day."
                 FontSize="14"
                 TextColor="Gray" />
 

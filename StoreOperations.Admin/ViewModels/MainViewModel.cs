@@ -13,10 +13,16 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel(
         AuthService authService,
         EmployeeService employeeService,
-        ShopService shopService)
+        ShopService shopService,
+        StockReplenishmentService stockReplenishmentService,
+        StockCountService stockCountService)
         {
         _authService = authService;
-        AdminShell = new AdminShellViewModel(employeeService, shopService);
+        AdminShell = new AdminShellViewModel(
+            employeeService,
+            shopService,
+            stockReplenishmentService,
+            stockCountService);
         _ = InitializeSetupStatusAsync();
     }
 

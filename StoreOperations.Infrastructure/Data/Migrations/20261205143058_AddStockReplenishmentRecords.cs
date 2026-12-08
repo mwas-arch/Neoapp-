@@ -1,4 +1,3 @@
-﻿
 using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
@@ -10,110 +9,92 @@ namespace StoreOperations.Infrastructure.Data.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // The table already exists. Preserve its existing records.
-            // Restrict the batch number columns to 100 characters.
+            migrationBuilder.CreateTable(
+                name: "StockReplenishmentRecords",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
 
-            migrationBuilder.AlterColumn<string>(
-                name: "BulkWaterBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(max)",
-                oldNullable: true);
+                    ShopId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
 
-            migrationBuilder.AlterColumn<string>(
-                name: "CapsBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(max)",
-                oldNullable: true);
+                    SubmittedByUserId = table.Column<string>(
+                        type: "nvarchar(450)", nullable: false),
 
-            migrationBuilder.AlterColumn<string>(
-                name: "BottledWaterBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(max)",
-                oldNullable: true);
+                    SubmittedAtUtc = table.Column<DateTime>(
+                        type: "datetime2", nullable: false),
 
-            migrationBuilder.AlterColumn<string>(
-                name: "EmptyBottlesBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(max)",
-                oldNullable: true);
+                    BulkWaterLitres = table.Column<decimal>(
+                        type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
 
-            // Replace the existing ShopId-only index with the composite index.
-            migrationBuilder.DropIndex(
-                name: "IX_StockReplenishmentRecords_ShopId",
-                table: "StockReplenishmentRecords");
+                    BulkWaterBatchNumber = table.Column<string>(
+                        type: "nvarchar(100)", maxLength: 100, nullable: true),
+
+                    BulkWaterBuyingPrice = table.Column<decimal>(
+                        type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+
+                    CapsQuantity = table.Column<decimal>(
+                        type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+
+                    CapsBatchNumber = table.Column<string>(
+                        type: "nvarchar(100)", maxLength: 100, nullable: true),
+
+                    CapsBuyingPrice = table.Column<decimal>(
+                        type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+
+                    BottledWaterQuantity = table.Column<decimal>(
+                        type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+
+                    BottledWaterBatchNumber = table.Column<string>(
+                        type: "nvarchar(100)", maxLength: 100, nullable: true),
+
+                    BottledWaterBuyingPrice = table.Column<decimal>(
+                        type: "decimal(18,2)", precision: 18, scale: 2, nullable: true),
+
+                    EmptyBottlesQuantity = table.Column<decimal>(
+                        type: "decimal(18,3)", precision: 18, scale: 3, nullable: false),
+
+                    EmptyBottlesBatchNumber = table.Column<string>(
+                        type: "nvarchar(100)", maxLength: 100, nullable: true),
+
+                    EmptyBottlesBuyingPrice = table.Column<decimal>(
+                        type: "decimal(18,2)", precision: 18, scale: 2, nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey(
+                        "PK_StockReplenishmentRecords",
+                        x => x.Id);
+
+                    table.ForeignKey(
+                        name: "FK_StockReplenishmentRecords_AspNetUsers_SubmittedByUserId",
+                        column: x => x.SubmittedByUserId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+
+                    table.ForeignKey(
+                        name: "FK_StockReplenishmentRecords_Shops_ShopId",
+                        column: x => x.ShopId,
+                        principalTable: "Shops",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
 
             migrationBuilder.CreateIndex(
                 name: "IX_StockReplenishmentRecords_ShopId_SubmittedAtUtc",
                 table: "StockReplenishmentRecords",
                 columns: new[] { "ShopId", "SubmittedAtUtc" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_StockReplenishmentRecords_SubmittedByUserId",
+                table: "StockReplenishmentRecords",
+                column: "SubmittedByUserId");
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_StockReplenishmentRecords_ShopId_SubmittedAtUtc",
-                table: "StockReplenishmentRecords");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_StockReplenishmentRecords_ShopId",
-                table: "StockReplenishmentRecords",
-                column: "ShopId");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "BulkWaterBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(max)",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
-                oldMaxLength: 100,
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CapsBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(max)",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
-                oldMaxLength: 100,
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "BottledWaterBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(max)",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
-                oldMaxLength: 100,
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EmptyBottlesBatchNumber",
-                table: "StockReplenishmentRecords",
-                type: "nvarchar(max)",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(100)",
-                oldMaxLength: 100,
-                oldNullable: true);
+            migrationBuilder.DropTable(
+                name: "StockReplenishmentRecords");
         }
     }
 }

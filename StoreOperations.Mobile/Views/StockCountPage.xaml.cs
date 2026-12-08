@@ -1,12 +1,15 @@
-
 using Microsoft.Extensions.DependencyInjection;
 using StoreOperations.Mobile.Models.Submissions;
+using StoreOperations.Mobile.Services;
 
 namespace StoreOperations.Mobile.Views;
 
 public partial class StockCountPage : ContentPage
 {
     private readonly DailySubmissionDraft _draft;
+    private readonly StockCountSubmissionService _stockCountService;
+
+    private bool _isSubmitting;
 
     public StockCountPage()
     {
@@ -21,17 +24,18 @@ public partial class StockCountPage : ContentPage
 
         _draft = services.GetRequiredService<DailySubmissionDraft>();
 
-        ShowTab("BulkWater");
+        _stockCountService =
+            services.GetRequiredService<StockCountSubmissionService>();
+
+        ShowTab("Caps");
     }
 
     private void ShowTab(string category)
     {
-        BulkWaterForm.IsVisible = category == "BulkWater";
         CapsForm.IsVisible = category == "Caps";
         BottledWaterForm.IsVisible = category == "BottledWater";
         EmptyBottlesForm.IsVisible = category == "EmptyBottles";
 
-        SetTabStyle(BulkWaterTab, category == "BulkWater");
         SetTabStyle(CapsTab, category == "Caps");
         SetTabStyle(BottledWaterTab, category == "BottledWater");
         SetTabStyle(EmptyBottlesTab, category == "EmptyBottles");
@@ -50,9 +54,6 @@ public partial class StockCountPage : ContentPage
             : Color.FromArgb("#172033");
     }
 
-    private void OnBulkWaterTabClicked(object? sender, EventArgs e)
-        => ShowTab("BulkWater");
-
     private void OnCapsTabClicked(object? sender, EventArgs e)
         => ShowTab("Caps");
 
@@ -68,9 +69,8 @@ public partial class StockCountPage : ContentPage
 
     private bool IsAllStockCompleted()
     {
-        return 
-             IsValidQuantity(MeterReadingEntry.Text)
-            && IsValidQuantity(CapsQuantityEntry.Text)
+        return
+            IsValidQuantity(CapsQuantityEntry.Text)
             && IsValidQuantity(BottledWaterQuantityEntry.Text)
             && IsValidQuantity(EmptyBottlesQuantityEntry.Text);
     }
@@ -82,31 +82,85 @@ public partial class StockCountPage : ContentPage
 
     private async void OnNextClicked(object? sender, EventArgs e)
     {
-        if (!IsAllStockCompleted())
+        if (_isSubmitting)
+            return;
+
+        if (!_draft.ShopId.HasValue ||
+            _draft.ShopId.Value == Guid.Empty)
         {
             await DisplayAlertAsync(
-                "Incomplete stock count",
-                "Please complete all four stock categories and the bulk water meter reading.",
+                "Shop Required",
+                "No shop has been selected. Please select a shop first.",
                 "OK");
+
             return;
         }
 
-        
+        if (!IsAllStockCompleted())
+        {
+            await DisplayAlertAsync(
+                "Incomplete Stock Count",
+                "Please enter valid quantities for all three stock categories.",
+                "OK");
 
-        _draft.MeterReading =
-            decimal.Parse(MeterReadingEntry.Text!);
+            return;
+        }
 
-        _draft.CapsQuantity =
-            decimal.Parse(CapsQuantityEntry.Text!);
+        var request = new StockCountSubmissionRequest
+        {
+            ShopId = _draft.ShopId.Value,
+            CapsQuantity = decimal.Parse(CapsQuantityEntry.Text!),
+            BottledWaterQuantity = decimal.Parse(BottledWaterQuantityEntry.Text!),
+            EmptyBottlesQuantity = decimal.Parse(EmptyBottlesQuantityEntry.Text!)
+        };
 
-        _draft.BottledWaterQuantity =
-            decimal.Parse(BottledWaterQuantityEntry.Text!);
+        try
+        {
+            _isSubmitting = true;
+            NextButton.IsEnabled = false;
+            NextButton.Text = "Submitting...";
 
-        _draft.EmptyBottlesQuantity =
-            decimal.Parse(EmptyBottlesQuantityEntry.Text!);
+            await _stockCountService.SubmitAsync(request);
 
-        await Shell.Current.GoToAsync(
-            nameof(ExpenseRecordingPage));
+            CapsQuantityEntry.Text = string.Empty;
+            BottledWaterQuantityEntry.Text = string.Empty;
+            EmptyBottlesQuantityEntry.Text = string.Empty;
+
+            await DisplayAlertAsync(
+                "Submission Successful",
+                "The physical stock count has been recorded successfully.",
+                "OK");
+
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (InvalidOperationException ex)
+        {
+            await DisplayAlertAsync(
+                "Submission Failed",
+                ex.Message,
+                "OK");
+        }
+        catch (HttpRequestException)
+        {
+            await DisplayAlertAsync(
+                "Connection Error",
+                "Could not connect to the server. Check your connection and try again.",
+                "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync(
+                "Error",
+                $"An unexpected error occurred: {ex.Message}",
+                "OK");
+        }
+        finally
+        {
+            _isSubmitting = false;
+            NextButton.IsEnabled = true;
+            NextButton.Text = "Submit Stock Count";
+            UpdateNextButton();
+        }
     }
 
     private void OnStockInputChanged(

@@ -22,6 +22,15 @@ public class StoreOperationsDbContext
     public DbSet<StockReplenishmentRecord> StockReplenishmentRecords
         => Set<StockReplenishmentRecord>();
 
+    public DbSet<StockCountRecord> StockCountRecords
+        => Set<StockCountRecord>();
+
+    public DbSet<DailyFinancialRecord> DailyFinancialRecords
+        => Set<DailyFinancialRecord>();
+
+    public DbSet<ShopInventoryBalance> ShopInventoryBalances
+        => Set<ShopInventoryBalance>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -64,14 +73,6 @@ public class StoreOperationsDbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<DailyShopRecord>()
-            .Property(record => record.BulkWaterQuantity)
-            .HasPrecision(18, 3);
-
-        builder.Entity<DailyShopRecord>()
-            .Property(record => record.MeterReading)
-            .HasPrecision(18, 3);
-
-        builder.Entity<DailyShopRecord>()
             .Property(record => record.CapsQuantity)
             .HasPrecision(18, 3);
 
@@ -95,6 +96,86 @@ public class StoreOperationsDbContext
             .Property(record => record.CashSales)
             .HasPrecision(18, 2);
 
+        builder.Entity<DailyFinancialRecord>()
+            .HasIndex(record => new
+            {
+                record.ShopId,
+                record.BusinessDate
+            })
+            .IsUnique();
+
+        builder.Entity<DailyFinancialRecord>()
+            .HasOne(record => record.Shop)
+            .WithMany()
+            .HasForeignKey(record => record.ShopId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<DailyFinancialRecord>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(record => record.SubmittedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<DailyFinancialRecord>()
+            .Property(record => record.ExpenseDescription)
+            .HasMaxLength(250);
+
+        builder.Entity<DailyFinancialRecord>()
+            .Property(record => record.ExpenseAmount)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DailyFinancialRecord>()
+            .Property(record => record.PaybillSales)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DailyFinancialRecord>()
+            .Property(record => record.CashSales)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockCountRecord>()
+            .HasIndex(record => new
+            {
+                record.ShopId,
+                record.BusinessDate
+            })
+            .IsUnique();
+
+        builder.Entity<StockCountRecord>()
+            .HasOne(record => record.Shop)
+            .WithMany()
+            .HasForeignKey(record => record.ShopId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<StockCountRecord>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(record => record.SubmittedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.CapsQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.BottledWaterQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottlesQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.CapsStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.BottledWaterStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottlesStockOut)
+            .HasPrecision(18, 3);
+
         builder.Entity<StockReplenishmentRecord>()
             .HasOne(record => record.Shop)
             .WithMany()
@@ -106,10 +187,6 @@ public class StoreOperationsDbContext
             .WithMany()
             .HasForeignKey(record => record.SubmittedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.BulkWaterLitres)
-            .HasPrecision(18, 3);
 
         builder.Entity<StockReplenishmentRecord>()
             .Property(record => record.CapsQuantity)
@@ -124,11 +201,11 @@ public class StoreOperationsDbContext
             .HasPrecision(18, 3);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.BulkWaterBuyingPrice)
+            .Property(record => record.CapsBuyingPrice)
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.CapsBuyingPrice)
+            .Property(record => record.CapsSellingPrice)
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
@@ -136,12 +213,16 @@ public class StoreOperationsDbContext
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.BottledWaterSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
             .Property(record => record.EmptyBottlesBuyingPrice)
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.BulkWaterBatchNumber)
-            .HasMaxLength(100);
+            .Property(record => record.EmptyBottlesSellingPrice)
+            .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
             .Property(record => record.CapsBatchNumber)
@@ -157,5 +238,28 @@ public class StoreOperationsDbContext
 
         builder.Entity<StockReplenishmentRecord>()
             .HasIndex(record => new { record.ShopId, record.SubmittedAtUtc });
-    }
+    
+       builder.Entity<ShopInventoryBalance>()
+           .HasOne(balance => balance.Shop)
+           .WithMany()
+           .HasForeignKey(balance => balance.ShopId)
+           .OnDelete(DeleteBehavior.Restrict);
+
+       builder.Entity<ShopInventoryBalance>()
+           .HasIndex(balance => new
+           {
+               balance.ShopId,
+               balance.Product
+           })
+           .IsUnique();
+
+       builder.Entity<ShopInventoryBalance>()
+           .Property(balance => balance.Product)
+           .HasMaxLength(50)
+           .IsRequired();
+
+       builder.Entity<ShopInventoryBalance>()
+           .Property(balance => balance.Quantity)
+           .HasPrecision(18, 3);
+}
 }

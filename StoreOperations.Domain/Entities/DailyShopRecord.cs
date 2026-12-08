@@ -16,8 +16,6 @@ public class DailyShopRecord
     public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;
 
     // Stock count
-    public decimal BulkWaterQuantity { get; set; }
-    public decimal MeterReading { get; set; }
     public decimal CapsQuantity { get; set; }
     public decimal BottledWaterQuantity { get; set; }
     public decimal EmptyBottlesQuantity { get; set; }

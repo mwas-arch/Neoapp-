@@ -26,33 +26,9 @@
                     TextColor="#2457C5" />
 
                 <Label
-                    Text="Enter the quantities received and their batch numbers. Leave products not received at zero."
+                    Text="Enter the quantities received. Batch numbers are generated automatically by the system after submission. Leave products not received at zero."
                     FontSize="14"
                     TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
-
-                <!-- Bulk Water -->
-                <Border
-                    Padding="16"
-                    Stroke="#D5DAE3"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 12">
-
-                    <VerticalStackLayout Spacing="10">
-                        <Label
-                            Text="Bulk Water"
-                            FontSize="19"
-                            FontAttributes="Bold"
-                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
-
-                        <Label Text="Quantity received (litres)"
-                               FontAttributes="Bold" />
-
-                        <Entry
-                            x:Name="BulkWaterQuantityEntry"
-                            Placeholder="Enter litres received"
-                            Keyboard="Numeric" />
-                    </VerticalStackLayout>
-                </Border>
 
                 <!-- Caps -->
                 <Border

@@ -21,7 +21,7 @@ public class DailySubmissionService
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            "api/daily-shop-records")
+            "api/daily-financial-records")
         {
             Content = JsonContent.Create(submission, options: JsonOptions)
         };

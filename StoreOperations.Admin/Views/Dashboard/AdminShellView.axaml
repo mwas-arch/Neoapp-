@@ -53,6 +53,19 @@
                             Background="Transparent"
                             Foreground="White"
                             Command="{Binding ShowShopsCommand}"/>
+                   <Button Content="Stock Replenishments"
+                           HorizontalContentAlignment="Left"
+                           Padding="16,13"
+                           Background="Transparent"
+                           Foreground="White"
+                           Command="{Binding ShowStockReplenishmentsCommand}"/>
+
+                   <Button Content="Stock Counts"
+                           HorizontalContentAlignment="Left"
+                           Padding="16,13"
+                           Background="Transparent"
+                           Foreground="White"
+                           Command="{Binding ShowStockCountsCommand}"/>
                 </StackPanel>
 
                 <!-- LOGOUT -->

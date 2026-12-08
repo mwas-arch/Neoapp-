@@ -48,7 +48,18 @@
                 TextColor="White"
                 Clicked="OnStockReplenishmentClicked" />
 
-        </VerticalStackLayout>
+        
+           <Button
+               Text="Expenses &amp; Sales"
+               FontSize="18"
+               FontAttributes="Bold"
+               HeightRequest="75"
+               CornerRadius="14"
+               BackgroundColor="#B7791F"
+               TextColor="White"
+               Clicked="OnExpensesSalesClicked" />
+
+</VerticalStackLayout>
 
     </Grid>
 </ContentPage>

@@ -47,13 +47,6 @@ public partial class StockReplenishmentPage : ContentPage
 
             return;
         }
-
-        if (!TryReadQuantity(
-                BulkWaterQuantityEntry.Text,
-                "Bulk Water",
-                out var bulkWaterLitres))
-            return;
-
         if (!TryReadQuantity(
                 CapsQuantityEntry.Text,
                 "Caps",
@@ -71,9 +64,7 @@ public partial class StockReplenishmentPage : ContentPage
                 "Empty Bottles",
                 out var emptyBottlesQuantity))
             return;
-
-        if (bulkWaterLitres == 0 &&
-            capsQuantity == 0 &&
+        if (capsQuantity == 0 &&
             bottledWaterQuantity == 0 &&
             emptyBottlesQuantity == 0)
         {
@@ -88,9 +79,6 @@ public partial class StockReplenishmentPage : ContentPage
         var replenishment = new StockReplenishmentRequest
         {
             ShopId = _draft.ShopId.Value,
-
-            BulkWaterLitres = bulkWaterLitres,
-
             CapsQuantity = capsQuantity,
 
             BottledWaterQuantity = bottledWaterQuantity,

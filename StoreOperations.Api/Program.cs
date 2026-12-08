@@ -1786,7 +1786,6 @@ app.MapGet("/api/admin/daily-shop-records", async (
                 ? "Unknown"
                 : employee.FullName,
             record.SubmittedAtUtc,
-            record.MeterReading,
             record.CapsQuantity,
             record.BottledWaterQuantity,
             record.EmptyBottlesQuantity,
@@ -1827,7 +1826,6 @@ app.MapPost("/api/daily-shop-records", async (
 
     // Validate submitted values.
     if (request.ShopId == Guid.Empty ||
-        request.MeterReading < 0 ||
         request.CapsQuantity < 0 ||
         request.BottledWaterQuantity < 0 ||
         request.EmptyBottlesQuantity < 0 ||
@@ -1903,7 +1901,6 @@ app.MapPost("/api/daily-shop-records", async (
     
     Console.WriteLine("=== DAILY SUBMISSION RECEIVED ===");
     Console.WriteLine($"ShopId: {request.ShopId}");
-    Console.WriteLine($"MeterReading: {request.MeterReading}");
     Console.WriteLine($"CapsQuantity: {request.CapsQuantity}");
     Console.WriteLine($"BottledWaterQuantity: {request.BottledWaterQuantity}");
     Console.WriteLine($"EmptyBottlesQuantity: {request.EmptyBottlesQuantity}");
@@ -1916,7 +1913,6 @@ app.MapPost("/api/daily-shop-records", async (
     record.SubmittedByUserId = userId;
     record.SubmittedAtUtc = submittedAtUtc;
 
-    record.MeterReading = request.MeterReading;
     record.CapsQuantity = request.CapsQuantity;
     record.BottledWaterQuantity = request.BottledWaterQuantity;
     record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
@@ -1949,6 +1945,301 @@ app.MapPost("/api/daily-shop-records", async (
 })
 .RequireAuthorization();
 
+
+// POST: Submit or update a shop's physical stock count.
+app.MapPost("/api/stock-counts", async (
+    StockCountSubmissionRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    if (request.ShopId == Guid.Empty ||
+        request.CapsQuantity < 0 ||
+        request.BottledWaterQuantity < 0 ||
+        request.EmptyBottlesQuantity < 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid stock count quantities."
+        });
+    }
+
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    TimeZoneInfo kenyaTimeZone;
+
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var submittedAtUtc = DateTime.UtcNow;
+
+    var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+        submittedAtUtc,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaDateTime);
+
+    var record = await dbContext.StockCountRecords
+        .FirstOrDefaultAsync(record =>
+            record.ShopId == request.ShopId &&
+            record.BusinessDate == businessDate);
+
+    var isNewRecord = record is null;
+
+    var balances = await dbContext.ShopInventoryBalances
+        .Where(balance => balance.ShopId == shop.Id)
+        .ToListAsync();
+
+    var capsBalance = balances.FirstOrDefault(
+        balance => balance.Product == "Caps");
+
+    var bottledWaterBalance = balances.FirstOrDefault(
+        balance => balance.Product == "BottledWater");
+
+    var emptyBottlesBalance = balances.FirstOrDefault(
+        balance => balance.Product == "EmptyBottles");
+
+    var availableCaps = capsBalance?.Quantity ?? 0m;
+    var availableBottledWater = bottledWaterBalance?.Quantity ?? 0m;
+    var availableEmptyBottles = emptyBottlesBalance?.Quantity ?? 0m;
+
+    if (request.CapsQuantity > availableCaps)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Caps physical count ({request.CapsQuantity}) exceeds available stock ({availableCaps}). Please verify the count or record the missing replenishment."
+        });
+    }
+
+    if (request.BottledWaterQuantity > availableBottledWater)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Bottled Water physical count ({request.BottledWaterQuantity}) exceeds available stock ({availableBottledWater}). Please verify the count or record the missing replenishment."
+        });
+    }
+
+    if (request.EmptyBottlesQuantity > availableEmptyBottles)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Empty Bottles physical count ({request.EmptyBottlesQuantity}) exceeds available stock ({availableEmptyBottles}). Please verify the count or record the missing replenishment."
+        });
+    }
+
+    if (record is null)
+    {
+        record = new StockCountRecord
+        {
+            ShopId = shop.Id,
+            BusinessDate = businessDate
+        };
+
+        dbContext.StockCountRecords.Add(record);
+    }
+
+    // Add the difference from the immediately preceding balance
+    // to the cumulative stock out for this business date.
+    record.CapsStockOut += availableCaps - request.CapsQuantity;
+    record.BottledWaterStockOut +=
+        availableBottledWater - request.BottledWaterQuantity;
+    record.EmptyBottlesStockOut +=
+        availableEmptyBottles - request.EmptyBottlesQuantity;
+
+    // Physical stock counts set existing balances; they never
+    // create inventory balances or establish an opening baseline.
+    if (capsBalance is not null)
+    {
+        capsBalance.Quantity = request.CapsQuantity;
+        capsBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+
+    if (bottledWaterBalance is not null)
+    {
+        bottledWaterBalance.Quantity = request.BottledWaterQuantity;
+        bottledWaterBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+
+    if (emptyBottlesBalance is not null)
+    {
+        emptyBottlesBalance.Quantity = request.EmptyBottlesQuantity;
+        emptyBottlesBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+
+    record.SubmittedByUserId = userId;
+    record.SubmittedAtUtc = submittedAtUtc;
+
+    record.CapsQuantity = request.CapsQuantity;
+    record.BottledWaterQuantity = request.BottledWaterQuantity;
+    record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = isNewRecord
+            ? "Stock count submitted successfully."
+            : "Stock count updated successfully.",
+        recordId = record.Id,
+        shopId = record.ShopId,
+        shopName = shop.Name,
+        businessDate = record.BusinessDate,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+        record.CapsQuantity,
+        record.BottledWaterQuantity,
+        record.EmptyBottlesQuantity,
+        record.CapsStockOut,
+        record.BottledWaterStockOut,
+        record.EmptyBottlesStockOut,
+        isNewRecord
+    });
+})
+.RequireAuthorization();
+
+
+// POST: Submit or update a shop's daily financial record.
+app.MapPost("/api/daily-financial-records", async (
+    DailyFinancialSubmissionRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    if (request.ShopId == Guid.Empty ||
+        string.IsNullOrWhiteSpace(request.ExpenseDescription) ||
+        request.ExpenseDescription.Length > 250 ||
+        request.ExpenseAmount < 0 ||
+        request.PaybillSales < 0 ||
+        request.CashSales < 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid expense and sales details."
+        });
+    }
+
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    TimeZoneInfo kenyaTimeZone;
+
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var submittedAtUtc = DateTime.UtcNow;
+
+    var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+        submittedAtUtc,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaDateTime);
+
+    var record = await dbContext.DailyFinancialRecords
+        .FirstOrDefaultAsync(record =>
+            record.ShopId == request.ShopId &&
+            record.BusinessDate == businessDate);
+
+    var isNewRecord = record is null;
+
+    if (record is null)
+    {
+        record = new DailyFinancialRecord
+        {
+            ShopId = request.ShopId,
+            BusinessDate = businessDate
+        };
+
+        dbContext.DailyFinancialRecords.Add(record);
+    }
+
+    record.SubmittedByUserId = userId;
+    record.SubmittedAtUtc = submittedAtUtc;
+    record.ExpenseDescription = request.ExpenseDescription.Trim();
+    record.ExpenseAmount = request.ExpenseAmount;
+    record.PaybillSales = request.PaybillSales;
+    record.CashSales = request.CashSales;
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = isNewRecord
+            ? "Financial record submitted successfully."
+            : "Financial record updated successfully.",
+        recordId = record.Id,
+        shopId = record.ShopId,
+        shopName = shop.Name,
+        businessDate = record.BusinessDate,
+        submittedBy = employee.FullName,
+        submittedAtUtc = record.SubmittedAtUtc,
+        record.ExpenseDescription,
+        record.ExpenseAmount,
+        record.PaybillSales,
+        record.CashSales,
+        record.TotalSales,
+        record.NetSales,
+        isNewRecord
+    });
+})
+.RequireAuthorization();
+
 // POST: Submit a new stock replenishment delivery.
 app.MapPost("/api/stock-replenishments", async (
     StockReplenishmentRequest request,
@@ -1970,7 +2261,6 @@ app.MapPost("/api/stock-replenishments", async (
 
     // Validate quantities and shop selection.
     if (request.ShopId == Guid.Empty ||
-        request.BulkWaterLitres < 0 ||
         request.CapsQuantity < 0 ||
         request.BottledWaterQuantity < 0 ||
         request.EmptyBottlesQuantity < 0)
@@ -1982,8 +2272,7 @@ app.MapPost("/api/stock-replenishments", async (
     }
 
     // At least one product must be received.
-    if (request.BulkWaterLitres == 0 &&
-        request.CapsQuantity == 0 &&
+    if (request.CapsQuantity == 0 &&
         request.BottledWaterQuantity == 0 &&
         request.EmptyBottlesQuantity == 0)
     {
@@ -2019,11 +2308,6 @@ app.MapPost("/api/stock-replenishments", async (
         SubmittedByUserId = userId,
         SubmittedAtUtc = submittedAtUtc,
 
-        BulkWaterLitres = request.BulkWaterLitres,
-        BulkWaterBatchNumber = request.BulkWaterLitres > 0
-            ? $"BW-{batchDate}-{recordId:N}"
-            : null,
-
         CapsQuantity = request.CapsQuantity,
         CapsBatchNumber = request.CapsQuantity > 0
             ? $"CAP-{batchDate}-{recordId:N}"
@@ -2043,6 +2327,42 @@ app.MapPost("/api/stock-replenishments", async (
         // The administrator enters them separately.
     };
 
+    // Update the shop's live inventory balances.
+    // Only replenishment submissions are allowed to increase stock.
+    var balances = await dbContext.ShopInventoryBalances
+        .Where(balance => balance.ShopId == shop.Id)
+        .ToListAsync();
+
+    void UpdateInventoryBalance(string product, decimal receivedQuantity)
+    {
+        if (receivedQuantity <= 0)
+            return;
+
+        var balance = balances.FirstOrDefault(
+            item => item.Product == product);
+
+        if (balance is null)
+        {
+            dbContext.ShopInventoryBalances.Add(
+                new ShopInventoryBalance
+                {
+                    ShopId = shop.Id,
+                    Product = product,
+                    Quantity = receivedQuantity
+                });
+        }
+        else
+        {
+            balance.Quantity += receivedQuantity;
+            balance.UpdatedAtUtc = DateTime.UtcNow;
+        }
+    }
+
+    UpdateInventoryBalance("Caps", record.CapsQuantity);
+    UpdateInventoryBalance("BottledWater", record.BottledWaterQuantity);
+    UpdateInventoryBalance("EmptyBottles", record.EmptyBottlesQuantity);
+
+    // Save the replenishment and its inventory changes together.
     dbContext.StockReplenishmentRecords.Add(record);
 
     await dbContext.SaveChangesAsync();
@@ -2056,8 +2376,6 @@ app.MapPost("/api/stock-replenishments", async (
         submittedBy = employee.FullName,
         submittedAtUtc = record.SubmittedAtUtc,
 
-        bulkWaterLitres = record.BulkWaterLitres,
-        bulkWaterBatchNumber = record.BulkWaterBatchNumber,
         capsQuantity = record.CapsQuantity,
         capsBatchNumber = record.CapsBatchNumber,
         bottledWaterQuantity = record.BottledWaterQuantity,
@@ -2067,6 +2385,199 @@ app.MapPost("/api/stock-replenishments", async (
     });
 })
 .RequireAuthorization();
+
+
+// GET: List submitted stock counts and stock-out quantities (Admin only).
+app.MapGet("/api/admin/stock-counts", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var records =
+        await (
+            from record in dbContext.StockCountRecords.AsNoTracking()
+            join shop in dbContext.Shops.AsNoTracking()
+                on record.ShopId equals shop.Id
+            join employee in dbContext.Users.AsNoTracking()
+                on record.SubmittedByUserId equals employee.Id
+            orderby record.BusinessDate descending, record.SubmittedAtUtc descending
+            select new
+            {
+                id = record.Id,
+                shopId = record.ShopId,
+                shopName = shop.Name,
+                businessDate = record.BusinessDate,
+                submittedBy = employee.FullName,
+                submittedAtUtc = record.SubmittedAtUtc,
+
+                capsQuantity = record.CapsQuantity,
+                capsStockOut = record.CapsStockOut,
+
+                bottledWaterQuantity = record.BottledWaterQuantity,
+                bottledWaterStockOut = record.BottledWaterStockOut,
+
+                emptyBottlesQuantity = record.EmptyBottlesQuantity,
+                emptyBottlesStockOut = record.EmptyBottlesStockOut
+            })
+        .ToListAsync();
+
+    return Results.Ok(records);
+})
+.RequireAuthorization("AdminOnly");
+
+
+// GET: List submitted stock replenishments and their saved prices (Admin only).
+app.MapGet("/api/admin/stock-replenishments", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var records =
+        await (
+            from record in dbContext.StockReplenishmentRecords.AsNoTracking()
+            join shop in dbContext.Shops.AsNoTracking()
+                on record.ShopId equals shop.Id
+            join employee in dbContext.Users.AsNoTracking()
+                on record.SubmittedByUserId equals employee.Id
+            orderby record.SubmittedAtUtc descending
+            select new
+            {
+                id = record.Id,
+                shopId = record.ShopId,
+                shopName = shop.Name,
+                submittedBy = employee.FullName,
+                submittedAtUtc = record.SubmittedAtUtc,
+
+                capsQuantity = record.CapsQuantity,
+                capsBatchNumber = record.CapsBatchNumber,
+                capsBuyingPrice = record.CapsBuyingPrice,
+                capsSellingPrice = record.CapsSellingPrice,
+
+                bottledWaterQuantity = record.BottledWaterQuantity,
+                bottledWaterBatchNumber = record.BottledWaterBatchNumber,
+                bottledWaterBuyingPrice = record.BottledWaterBuyingPrice,
+                bottledWaterSellingPrice = record.BottledWaterSellingPrice,
+
+                emptyBottlesQuantity = record.EmptyBottlesQuantity,
+                emptyBottlesBatchNumber = record.EmptyBottlesBatchNumber,
+                emptyBottlesBuyingPrice = record.EmptyBottlesBuyingPrice,
+                emptyBottlesSellingPrice = record.EmptyBottlesSellingPrice
+            })
+        .ToListAsync();
+
+    return Results.Ok(records);
+})
+.RequireAuthorization("AdminOnly");
+
+// PUT: Save buying and selling prices for received products (Admin only).
+app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
+    Guid id,
+    UpdateStockReplenishmentPricesRequest request,
+    StoreOperationsDbContext dbContext) =>
+{
+    // Each product must have both prices supplied together.
+    if ((request.CapsBuyingPrice is null) !=
+            (request.CapsSellingPrice is null) ||
+        (request.BottledWaterBuyingPrice is null) !=
+            (request.BottledWaterSellingPrice is null) ||
+        (request.EmptyBottlesBuyingPrice is null) !=
+            (request.EmptyBottlesSellingPrice is null))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Enter both buying price and selling price for each product."
+        });
+    }
+
+    var hasCapsPrices = request.CapsBuyingPrice.HasValue;
+    var hasBottledWaterPrices = request.BottledWaterBuyingPrice.HasValue;
+    var hasEmptyBottlesPrices = request.EmptyBottlesBuyingPrice.HasValue;
+
+    if (!hasCapsPrices && !hasBottledWaterPrices && !hasEmptyBottlesPrices)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Provide prices for at least one received product."
+        });
+    }
+
+    var prices = new[]
+    {
+        request.CapsBuyingPrice,
+        request.CapsSellingPrice,
+        request.BottledWaterBuyingPrice,
+        request.BottledWaterSellingPrice,
+        request.EmptyBottlesBuyingPrice,
+        request.EmptyBottlesSellingPrice
+    };
+
+    if (prices.Any(price => price < 0))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Prices cannot be negative."
+        });
+    }
+
+    var record = await dbContext.StockReplenishmentRecords
+        .FirstOrDefaultAsync(item => item.Id == id);
+
+    if (record is null)
+    {
+        return Results.NotFound(new
+        {
+            message = "Stock replenishment record not found."
+        });
+    }
+
+    if (hasCapsPrices && record.CapsQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Caps were not received in this replenishment."
+        });
+    }
+
+    if (hasBottledWaterPrices && record.BottledWaterQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Bottled Water was not received in this replenishment."
+        });
+    }
+
+    if (hasEmptyBottlesPrices && record.EmptyBottlesQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Empty Bottles were not received in this replenishment."
+        });
+    }
+
+    // Update price fields only. Stock quantities and batch numbers are untouched.
+    if (hasCapsPrices)
+    {
+        record.CapsBuyingPrice = request.CapsBuyingPrice;
+        record.CapsSellingPrice = request.CapsSellingPrice;
+    }
+
+    if (hasBottledWaterPrices)
+    {
+        record.BottledWaterBuyingPrice = request.BottledWaterBuyingPrice;
+        record.BottledWaterSellingPrice = request.BottledWaterSellingPrice;
+    }
+
+    if (hasEmptyBottlesPrices)
+    {
+        record.EmptyBottlesBuyingPrice = request.EmptyBottlesBuyingPrice;
+        record.EmptyBottlesSellingPrice = request.EmptyBottlesSellingPrice;
+    }
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Ok(new
+    {
+        message = "Product prices saved successfully.",
+        recordId = record.Id
+    });
+})
+.RequireAuthorization("AdminOnly");
 
 app.Run();
 
@@ -2098,3 +2609,13 @@ public record UpdateShopRequest(
     string? ManagerName,
     bool IsActive
 );
+
+public record UpdateStockReplenishmentPricesRequest(
+    decimal? CapsBuyingPrice,
+    decimal? CapsSellingPrice,
+    decimal? BottledWaterBuyingPrice,
+    decimal? BottledWaterSellingPrice,
+    decimal? EmptyBottlesBuyingPrice,
+    decimal? EmptyBottlesSellingPrice
+);
+

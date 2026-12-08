@@ -8,9 +8,6 @@ public class DailySubmissionRequest
     public Guid ShopId { get; set; }
 
     [Range(0, double.MaxValue)]
-    public decimal MeterReading { get; set; }
-
-    [Range(0, double.MaxValue)]
     public decimal CapsQuantity { get; set; }
 
     [Range(0, double.MaxValue)]

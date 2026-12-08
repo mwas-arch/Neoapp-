@@ -97,15 +97,8 @@ public partial class DailySalesPage : ContentPage
         var request = new DailySubmissionRequest
         {
             ShopId = _draft.ShopId.Value,
-
-            MeterReading = _draft.MeterReading,
-            CapsQuantity = _draft.CapsQuantity,
-            BottledWaterQuantity = _draft.BottledWaterQuantity,
-            EmptyBottlesQuantity = _draft.EmptyBottlesQuantity,
-
             ExpenseDescription = _draft.ExpenseDescription,
             ExpenseAmount = _draft.ExpenseAmount,
-
             PaybillSales = _draft.PaybillSales,
             CashSales = _draft.CashSales
         };
@@ -153,7 +146,7 @@ public partial class DailySalesPage : ContentPage
         {
             _isSubmitting = false;
             SubmitButton.IsEnabled = true;
-            SubmitButton.Text = "Submit Daily Report";
+            SubmitButton.Text = "Submit Expenses & Sales";
         }
     }
 }

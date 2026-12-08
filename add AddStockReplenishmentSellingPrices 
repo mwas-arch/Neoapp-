@@ -1,0 +1,90 @@
+[1mdiff --git a/StoreOperations.Domain/Entities/StockReplenishmentRecord.cs b/StoreOperations.Domain/Entities/StockReplenishmentRecord.cs[m
+[1mindex fca9069..5381256 100644[m
+[1m--- a/StoreOperations.Domain/Entities/StockReplenishmentRecord.cs[m
+[1m+++ b/StoreOperations.Domain/Entities/StockReplenishmentRecord.cs[m
+[36m@@ -10,19 +10,19 @@[m [mpublic class StockReplenishmentRecord[m
+     public string SubmittedByUserId { get; set; } = string.Empty;[m
+     public DateTime SubmittedAtUtc { get; set; } = DateTime.UtcNow;[m
+ [m
+[31m-    public decimal BulkWaterLitres { get; set; }[m
+[31m-    public string? BulkWaterBatchNumber { get; set; }[m
+[31m-    public decimal? BulkWaterBuyingPrice { get; set; }[m
+ [m
+     public decimal CapsQuantity { get; set; }[m
+     public string? CapsBatchNumber { get; set; }[m
+     public decimal? CapsBuyingPrice { get; set; }[m
+[32m+[m[32m    public decimal? CapsSellingPrice { get; set; }[m
+ [m
+     public decimal BottledWaterQuantity { get; set; }[m
+     public string? BottledWaterBatchNumber { get; set; }[m
+     public decimal? BottledWaterBuyingPrice { get; set; }[m
+[32m+[m[32m    public decimal? BottledWaterSellingPrice { get; set; }[m
+ [m
+     public decimal EmptyBottlesQuantity { get; set; }[m
+     public string? EmptyBottlesBatchNumber { get; set; }[m
+     public decimal? EmptyBottlesBuyingPrice { get; set; }[m
+[32m+[m[32m    public decimal? EmptyBottlesSellingPrice { get; set; }[m
+ }[m
+[1mdiff --git a/StoreOperations.Infrastructure/Data/StoreOperationsDbContext.cs b/StoreOperations.Infrastructure/Data/StoreOperationsDbContext.cs[m
+[1mindex d9002aa..cfc8cc5 100644[m
+[1m--- a/StoreOperations.Infrastructure/Data/StoreOperationsDbContext.cs[m
+[1m+++ b/StoreOperations.Infrastructure/Data/StoreOperationsDbContext.cs[m
+[36m@@ -63,14 +63,6 @@[m [mpublic class StoreOperationsDbContext[m
+             .HasForeignKey(record => record.SubmittedByUserId)[m
+             .OnDelete(DeleteBehavior.Restrict);[m
+ [m
+[31m-        builder.Entity<DailyShopRecord>()[m
+[31m-            .Property(record => record.BulkWaterQuantity)[m
+[31m-            .HasPrecision(18, 3);[m
+[31m-[m
+[31m-        builder.Entity<DailyShopRecord>()[m
+[31m-            .Property(record => record.MeterReading)[m
+[31m-            .HasPrecision(18, 3);[m
+[31m-[m
+         builder.Entity<DailyShopRecord>()[m
+             .Property(record => record.CapsQuantity)[m
+             .HasPrecision(18, 3);[m
+[36m@@ -107,10 +99,6 @@[m [mpublic class StoreOperationsDbContext[m
+             .HasForeignKey(record => record.SubmittedByUserId)[m
+             .OnDelete(DeleteBehavior.Restrict);[m
+ [m
+[31m-        builder.Entity<StockReplenishmentRecord>()[m
+[31m-            .Property(record => record.BulkWaterLitres)[m
+[31m-            .HasPrecision(18, 3);[m
+[31m-[m
+         builder.Entity<StockReplenishmentRecord>()[m
+             .Property(record => record.CapsQuantity)[m
+             .HasPrecision(18, 3);[m
+[36m@@ -124,24 +112,28 @@[m [mpublic class StoreOperationsDbContext[m
+             .HasPrecision(18, 3);[m
+ [m
+         builder.Entity<StockReplenishmentRecord>()[m
+[31m-            .Property(record => record.BulkWaterBuyingPrice)[m
+[32m+[m[32m            .Property(record => record.CapsBuyingPrice)[m
+             .HasPrecision(18, 2);[m
+ [m
+         builder.Entity<StockReplenishmentRecord>()[m
+[31m-            .Property(record => record.CapsBuyingPrice)[m
+[32m+[m[32m            .Property(record => record.CapsSellingPrice)[m
+             .HasPrecision(18, 2);[m
+ [m
+         builder.Entity<StockReplenishmentRecord>()[m
+             .Property(record => record.BottledWaterBuyingPrice)[m
+             .HasPrecision(18, 2);[m
+ [m
+[32m+[m[32m        builder.Entity<StockReplenishmentRecord>()[m
+[32m+[m[32m            .Property(record => record.BottledWaterSellingPrice)[m
+[32m+[m[32m            .HasPrecision(18, 2);[m
+[32m+[m
+         builder.Entity<StockReplenishmentRecord>()[m
+             .Property(record => record.EmptyBottlesBuyingPrice)[m
+             .HasPrecision(18, 2);[m
+ [m
+         builder.Entity<StockReplenishmentRecord>()[m
+[31m-            .Property(record => record.BulkWaterBatchNumber)[m
+[31m-            .HasMaxLength(100);[m
+[32m+[m[32m            .Property(record => record.EmptyBottlesSellingPrice)[m
+[32m+[m[32m            .HasPrecision(18, 2);[m
+ [m
+         builder.Entity<StockReplenishmentRecord>()[m
+             .Property(record => record.CapsBatchNumber)[m
