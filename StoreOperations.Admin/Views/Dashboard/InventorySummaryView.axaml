@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
+             xmlns:model="using:StoreOperations.Admin.Models"
+             x:Class="StoreOperations.Admin.Views.Dashboard.InventorySummaryView"
+             x:DataType="vm:InventorySummaryViewModel">
+
+    <Grid RowDefinitions="Auto,*"
+          Margin="25">
+
+        <Grid Grid.Row="0"
+              ColumnDefinitions="*,Auto"
+              Margin="0,0,0,20">
+
+            <StackPanel Spacing="5">
+                <TextBlock Text="Shop Inventory Summary"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="#172B4D"/>
+
+                <TextBlock Text="Current physical inventory balances for each shop."
+                           Foreground="#778399"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Content="Refresh"
+                    Padding="20,10"
+                    VerticalAlignment="Center"
+                    Command="{Binding LoadRecordsCommand}"/>
+        </Grid>
+
+        <Grid Grid.Row="1"
+              RowDefinitions="Auto,*">
+
+            <Border Grid.Row="0"
+                    Background="#EAF1FC"
+                    CornerRadius="6"
+                    Padding="12"
+                    Margin="0,0,0,15">
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           Foreground="#174EA6"
+                           TextWrapping="Wrap"/>
+            </Border>
+
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto">
+
+                <ItemsControl ItemsSource="{Binding Records}">
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="model:InventorySummaryDto">
+
+                            <Border Background="White"
+                                    BorderBrush="#DCE2EA"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="18"
+                                    Margin="0,0,0,14">
+
+                                <Grid RowDefinitions="Auto,Auto,Auto"
+                                      RowSpacing="14">
+
+                                    <Grid Grid.Row="0"
+                                          ColumnDefinitions="*,Auto">
+
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="{Binding ShopName}"
+                                                       FontSize="18"
+                                                       FontWeight="Bold"
+                                                       Foreground="#172B4D"/>
+
+                                            <TextBlock Text="{Binding IsActive}"
+                                                       Foreground="#778399"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1"
+                                                    HorizontalAlignment="Right"
+                                                    Spacing="5">
+                                            <TextBlock Text="TOTAL UNITS"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="#778399"/>
+
+                                            <TextBlock Text="{Binding TotalUnits}"
+                                                       FontSize="22"
+                                                       FontWeight="Bold"
+                                                       Foreground="#174EA6"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Border Grid.Row="1"
+                                            Background="#F3F5F9"
+                                            CornerRadius="5"
+                                            Padding="14">
+
+                                        <Grid ColumnDefinitions="*,*,*"
+                                              ColumnSpacing="12">
+
+                                            <StackPanel Spacing="7">
+                                                <TextBlock Text="Caps"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+
+                                                <TextBlock Text="{Binding CapsQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1"
+                                                        Spacing="7">
+                                                <TextBlock Text="Bottled Water"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+
+                                                <TextBlock Text="{Binding BottledWaterQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2"
+                                                        Spacing="7">
+                                                <TextBlock Text="Empty Bottles"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+
+                                                <TextBlock Text="{Binding EmptyBottlesQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBlock Grid.Row="2"
+                                               Text="Read-only report. Viewing this information does not change shop inventory."
+                                               FontSize="11"
+                                               Foreground="#778399"
+                                               TextWrapping="Wrap"/>
+
+                                </Grid>
+                            </Border>
+
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

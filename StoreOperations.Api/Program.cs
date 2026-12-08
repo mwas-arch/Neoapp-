@@ -2424,6 +2424,265 @@ app.MapGet("/api/admin/stock-counts", async (
 .RequireAuthorization("AdminOnly");
 
 
+
+// GET: Read-only current inventory summary for all shops (Admin only).
+app.MapGet("/api/admin/reports/shop-inventory-summary", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var shops = await dbContext.Shops
+        .AsNoTracking()
+        .OrderBy(shop => shop.Name)
+        .Select(shop => new
+        {
+            shopId = shop.Id,
+            shopName = shop.Name,
+            isActive = shop.IsActive
+        })
+        .ToListAsync();
+
+    var balances = await dbContext.ShopInventoryBalances
+        .AsNoTracking()
+        .ToListAsync();
+
+    var report = shops.Select(shop =>
+    {
+        var shopBalances = balances
+            .Where(balance => balance.ShopId == shop.shopId)
+            .ToList();
+
+        var caps = shopBalances
+            .FirstOrDefault(balance => balance.Product == "Caps")?.Quantity ?? 0m;
+
+        var bottledWater = shopBalances
+            .FirstOrDefault(balance => balance.Product == "BottledWater")?.Quantity ?? 0m;
+
+        var emptyBottles = shopBalances
+            .FirstOrDefault(balance => balance.Product == "EmptyBottles")?.Quantity ?? 0m;
+
+        return new
+        {
+            shop.shopId,
+            shop.shopName,
+            shop.isActive,
+            capsQuantity = caps,
+            bottledWaterQuantity = bottledWater,
+            emptyBottlesQuantity = emptyBottles,
+            totalUnits = caps + bottledWater + emptyBottles
+        };
+    }).ToList();
+
+    return Results.Ok(report);
+})
+.RequireAuthorization("AdminOnly");
+
+
+
+// GET: Stock movement report for all shops or one selected shop (Admin only).
+app.MapGet("/api/admin/reports/stock-movement",
+    async (
+        DateOnly? startDate,
+        DateOnly? endDate,
+        Guid? shopId,
+        StoreOperationsDbContext dbContext) =>
+    {
+        if (startDate is null || endDate is null)
+        {
+            return Results.BadRequest(new
+            {
+                message = "Both startDate and endDate are required."
+            });
+        }
+
+        if (startDate.Value > endDate.Value)
+        {
+            return Results.BadRequest(new
+            {
+                message = "Start date cannot be later than end date."
+            });
+        }
+
+        TimeZoneInfo kenyaTimeZone;
+
+        try
+        {
+            kenyaTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            kenyaTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+                "E. Africa Standard Time");
+        }
+
+        var endExclusiveLocal = endDate.Value
+            .AddDays(1)
+            .ToDateTime(TimeOnly.MinValue);
+
+        var endExclusiveUtc = TimeZoneInfo.ConvertTimeToUtc(
+            endExclusiveLocal,
+            kenyaTimeZone);
+
+        var shopsQuery = dbContext.Shops.AsNoTracking();
+
+        if (shopId.HasValue)
+        {
+            shopsQuery = shopsQuery.Where(s => s.Id == shopId.Value);
+        }
+
+        var shops = await shopsQuery
+            .OrderBy(s => s.Name)
+            .ToListAsync();
+
+        if (shops.Count == 0)
+        {
+            return Results.Ok(Array.Empty<object>());
+        }
+
+        var shopIds = shops.Select(s => s.Id).ToList();
+
+        var replenishments = await dbContext.StockReplenishmentRecords
+            .AsNoTracking()
+            .Where(r =>
+                shopIds.Contains(r.ShopId) &&
+                r.SubmittedAtUtc < endExclusiveUtc)
+            .ToListAsync();
+
+        var stockCounts = await dbContext.StockCountRecords
+            .AsNoTracking()
+            .Where(r =>
+                shopIds.Contains(r.ShopId) &&
+                r.BusinessDate <= endDate.Value)
+            .ToListAsync();
+
+        DateOnly GetKenyaBusinessDate(DateTime submittedAtUtc)
+        {
+            var utcDateTime = DateTime.SpecifyKind(
+                submittedAtUtc,
+                DateTimeKind.Utc);
+
+            var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+                utcDateTime,
+                kenyaTimeZone);
+
+            return DateOnly.FromDateTime(kenyaDateTime);
+        }
+
+        var report = shops.Select(shop =>
+        {
+            var shopReplenishments = replenishments
+                .Where(r => r.ShopId == shop.Id)
+                .ToList();
+
+            var shopStockCounts = stockCounts
+                .Where(r => r.ShopId == shop.Id)
+                .ToList();
+
+            // The first replenishment establishes the shop's inventory baseline.
+            var hasInventoryBaseline = shopReplenishments.Count > 0;
+
+            decimal GetOpeningStock(
+                Func<StockReplenishmentRecord, decimal> quantity,
+                Func<StockCountRecord, decimal> stockOut)
+            {
+                if (!hasInventoryBaseline)
+                    return 0m;
+
+                var receivedBeforePeriod = shopReplenishments
+                    .Where(r => GetKenyaBusinessDate(r.SubmittedAtUtc) < startDate.Value)
+                    .Sum(quantity);
+
+                var stockOutBeforePeriod = shopStockCounts
+                    .Where(r => r.BusinessDate < startDate.Value)
+                    .Sum(stockOut);
+
+                return receivedBeforePeriod - stockOutBeforePeriod;
+            }
+
+            decimal GetReceived(
+                Func<StockReplenishmentRecord, decimal> quantity)
+            {
+                if (!hasInventoryBaseline)
+                    return 0m;
+
+                return shopReplenishments
+                    .Where(r =>
+                    {
+                        var businessDate = GetKenyaBusinessDate(r.SubmittedAtUtc);
+                        return businessDate >= startDate.Value &&
+                               businessDate <= endDate.Value;
+                    })
+                    .Sum(quantity);
+            }
+
+            decimal GetStockOut(
+                Func<StockCountRecord, decimal> stockOut)
+            {
+                if (!hasInventoryBaseline)
+                    return 0m;
+
+                return shopStockCounts
+                    .Where(r =>
+                        r.BusinessDate >= startDate.Value &&
+                        r.BusinessDate <= endDate.Value)
+                    .Sum(stockOut);
+            }
+
+            var capsOpening = GetOpeningStock(
+                r => r.CapsQuantity,
+                r => r.CapsStockOut);
+
+            var capsReceived = GetReceived(r => r.CapsQuantity);
+            var capsStockOut = GetStockOut(r => r.CapsStockOut);
+
+            var bottledWaterOpening = GetOpeningStock(
+                r => r.BottledWaterQuantity,
+                r => r.BottledWaterStockOut);
+
+            var bottledWaterReceived = GetReceived(
+                r => r.BottledWaterQuantity);
+
+            var bottledWaterStockOut = GetStockOut(
+                r => r.BottledWaterStockOut);
+
+            var emptyBottlesOpening = GetOpeningStock(
+                r => r.EmptyBottlesQuantity,
+                r => r.EmptyBottlesStockOut);
+
+            var emptyBottlesReceived = GetReceived(
+                r => r.EmptyBottlesQuantity);
+
+            var emptyBottlesStockOut = GetStockOut(
+                r => r.EmptyBottlesStockOut);
+
+            return new
+            {
+                shopId = shop.Id,
+                shopName = shop.Name,
+                isActive = shop.IsActive,
+                hasInventoryBaseline,
+
+                capsOpeningStock = capsOpening,
+                capsReceived,
+                capsStockOut,
+                capsClosingStock = capsOpening + capsReceived - capsStockOut,
+
+                bottledWaterOpeningStock = bottledWaterOpening,
+                bottledWaterReceived,
+                bottledWaterStockOut,
+                bottledWaterClosingStock =
+                    bottledWaterOpening + bottledWaterReceived - bottledWaterStockOut,
+
+                emptyBottlesOpeningStock = emptyBottlesOpening,
+                emptyBottlesReceived,
+                emptyBottlesStockOut,
+                emptyBottlesClosingStock =
+                    emptyBottlesOpening + emptyBottlesReceived - emptyBottlesStockOut
+            };
+        }).ToList();
+
+        return Results.Ok(report);
+    })
+    .RequireAuthorization("AdminOnly");
+
 // GET: List submitted stock replenishments and their saved prices (Admin only).
 app.MapGet("/api/admin/stock-replenishments", async (
     StoreOperationsDbContext dbContext) =>

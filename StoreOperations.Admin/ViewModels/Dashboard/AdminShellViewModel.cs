@@ -14,6 +14,8 @@ public partial class AdminShellViewModel : ObservableObject
     private readonly ShopService _shopService;
     private readonly StockReplenishmentService _stockReplenishmentService;
     private readonly StockCountService _stockCountService;
+    private readonly InventorySummaryService _inventorySummaryService;
+    private readonly StockMovementService _stockMovementService;
 
     [ObservableProperty]
     private string pageTitle = "Dashboard";
@@ -28,12 +30,16 @@ public partial class AdminShellViewModel : ObservableObject
         EmployeeService employeeService,
         ShopService shopService,
         StockReplenishmentService stockReplenishmentService,
-        StockCountService stockCountService)
+        StockCountService stockCountService,
+        InventorySummaryService inventorySummaryService,
+        StockMovementService stockMovementService)
     {
         _employeeService = employeeService;
         _shopService = shopService;
         _stockReplenishmentService = stockReplenishmentService;
         _stockCountService = stockCountService;
+        _inventorySummaryService = inventorySummaryService;
+        _stockMovementService = stockMovementService;
 
         CurrentPage = new DashboardView(_employeeService);
     }
@@ -91,6 +97,40 @@ public partial class AdminShellViewModel : ObservableObject
         var viewModel = new StockCountViewModel(_stockCountService);
 
         CurrentPage = new StockCountsView
+        {
+            DataContext = viewModel
+        };
+
+        viewModel.LoadRecordsCommand.Execute(null);
+    }
+
+    [RelayCommand]
+    private void ShowInventorySummary()
+    {
+        PageTitle = "Shop Inventory Summary";
+
+        var viewModel = new InventorySummaryViewModel(
+            _inventorySummaryService);
+
+        CurrentPage = new InventorySummaryView
+        {
+            DataContext = viewModel
+        };
+
+        viewModel.LoadRecordsCommand.Execute(null);
+    }
+
+
+    [RelayCommand]
+    private void ShowStockMovement()
+    {
+        PageTitle = "Stock Movement Report";
+
+        var viewModel = new StockMovementViewModel(
+            _stockMovementService,
+            _shopService);
+
+        CurrentPage = new StockMovementView
         {
             DataContext = viewModel
         };

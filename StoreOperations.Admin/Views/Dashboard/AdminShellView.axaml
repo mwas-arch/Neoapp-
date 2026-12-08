@@ -66,6 +66,20 @@
                            Background="Transparent"
                            Foreground="White"
                            Command="{Binding ShowStockCountsCommand}"/>
+
+                    <Button Content="Shop Inventory Summary"
+                            HorizontalContentAlignment="Left"
+                            Padding="16,13"
+                            Background="Transparent"
+                            Foreground="White"
+                            Command="{Binding ShowInventorySummaryCommand}"/>
+
+                    <Button Content="Stock Movement Report"
+                            HorizontalContentAlignment="Left"
+                            Padding="16,13"
+                            Background="Transparent"
+                            Foreground="White"
+                            Command="{Binding ShowStockMovementCommand}"/>
                 </StackPanel>
 
                 <!-- LOGOUT -->

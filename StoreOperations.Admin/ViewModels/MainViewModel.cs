@@ -15,14 +15,18 @@ public partial class MainViewModel : ViewModelBase
         EmployeeService employeeService,
         ShopService shopService,
         StockReplenishmentService stockReplenishmentService,
-        StockCountService stockCountService)
+        StockCountService stockCountService,
+        InventorySummaryService inventorySummaryService,
+        StockMovementService stockMovementService)
         {
         _authService = authService;
         AdminShell = new AdminShellViewModel(
             employeeService,
             shopService,
             stockReplenishmentService,
-            stockCountService);
+            stockCountService,
+            inventorySummaryService,
+            stockMovementService);
         _ = InitializeSetupStatusAsync();
     }
 
