@@ -48,13 +48,13 @@ public partial class MainViewModel : ViewModelBase
                 ? "Initial administrator setup is required."
                 : "Administrator setup is complete. Please sign in.";
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             IsSetupRequired = false;
             IsRegistrationVisible = false;
 
             StatusMessage =
-                "Unable to check administrator setup. Please ensure the API is running and restart the application.";
+                $"Administrator setup check failed: {ex.GetBaseException().Message}";
         }
     }
     // Login fields
