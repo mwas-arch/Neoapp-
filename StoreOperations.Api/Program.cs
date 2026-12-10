@@ -3315,6 +3315,106 @@ app.MapGet("/api/admin/reports/product-sales-vs-cash-paybill",
     .RequireAuthorization("AdminOnly");
 
 
+
+app.MapGet("/api/admin/reports/graphical-sales", async (
+    DateOnly? startDate,
+    DateOnly? endDate,
+    Guid? shopId,
+    StoreOperationsDbContext dbContext) =>
+{
+    if (startDate is null || endDate is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide both startDate and endDate."
+        });
+    }
+
+    if (startDate.Value > endDate.Value)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Start date cannot be after end date."
+        });
+    }
+
+    var shopsQuery = dbContext.Shops.AsNoTracking();
+
+    if (shopId.HasValue)
+    {
+        shopsQuery = shopsQuery.Where(s => s.Id == shopId.Value);
+    }
+
+    var shops = await shopsQuery
+        .OrderBy(s => s.Name)
+        .Select(s => new
+        {
+            s.Id,
+            s.Name,
+            s.IsActive
+        })
+        .ToListAsync();
+
+    var shopIds = shops.Select(s => s.Id).ToList();
+
+    var records = await dbContext.DailyFinancialRecords
+        .AsNoTracking()
+        .Where(r =>
+            shopIds.Contains(r.ShopId) &&
+            r.BusinessDate >= startDate.Value &&
+            r.BusinessDate <= endDate.Value)
+        .ToListAsync();
+
+    var dailySales = records
+        .GroupBy(r => r.BusinessDate)
+        .OrderBy(g => g.Key)
+        .Select(g => new
+        {
+            businessDate = g.Key,
+            cashSales = g.Sum(r => r.CashSales),
+            paybillSales = g.Sum(r => r.PaybillSales),
+            totalSales = g.Sum(r => r.CashSales + r.PaybillSales)
+        })
+        .ToList();
+
+    var shopSales = shops.Select(shop =>
+    {
+        var shopRecords = records
+            .Where(r => r.ShopId == shop.Id)
+            .ToList();
+
+        var cash = shopRecords.Sum(r => r.CashSales);
+        var paybill = shopRecords.Sum(r => r.PaybillSales);
+
+        return new
+        {
+            shopId = shop.Id,
+            shopName = shop.Name,
+            isActive = shop.IsActive,
+            cashSales = cash,
+            paybillSales = paybill,
+            totalSales = cash + paybill,
+            submissionCount = shopRecords.Count
+        };
+    }).ToList();
+
+    var totalCash = records.Sum(r => r.CashSales);
+    var totalPaybill = records.Sum(r => r.PaybillSales);
+
+    return Results.Ok(new
+    {
+        startDate = startDate.Value,
+        endDate = endDate.Value,
+        totalCashSales = totalCash,
+        totalPaybillSales = totalPaybill,
+        totalSales = totalCash + totalPaybill,
+        financialSubmissionCount = records.Count,
+        dailySales,
+        shopSales
+    });
+})
+.RequireAuthorization("AdminOnly");
+
 app.Run();
 
 public record FirstAdminRegistrationRequest(

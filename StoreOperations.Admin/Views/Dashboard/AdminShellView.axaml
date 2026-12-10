@@ -87,6 +87,13 @@
                            Background="Transparent"
                            Foreground="White"
                            Command="{Binding ShowProductSalesVsCashPaybillCommand}"/>
+
+                   <Button Content="Graphical Sales Report"
+                           HorizontalContentAlignment="Left"
+                           Padding="16,13"
+                           Background="Transparent"
+                           Foreground="White"
+                           Command="{Binding ShowGraphicalSalesCommand}"/>
                 </StackPanel>
 
                 <!-- LOGOUT -->

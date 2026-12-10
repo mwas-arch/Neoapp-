@@ -4,6 +4,7 @@
         x:Class="StoreOperations.Admin.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="StoreOperations | Administration"
+       Icon="avares://StoreOperations.Admin/Assets/neo-app-icon.ico"
         Width="1050"
         Height="760"
         MinWidth="850"

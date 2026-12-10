@@ -17,6 +17,7 @@ public partial class AdminShellViewModel : ObservableObject
     private readonly InventorySummaryService _inventorySummaryService;
     private readonly StockMovementService _stockMovementService;
     private readonly ProductSalesVsCashPaybillService _productSalesVsCashPaybillService;
+    private readonly GraphicalSalesService _graphicalSalesService;
 
     [ObservableProperty]
     private string pageTitle = "Dashboard";
@@ -34,7 +35,8 @@ public partial class AdminShellViewModel : ObservableObject
         StockCountService stockCountService,
         InventorySummaryService inventorySummaryService,
         StockMovementService stockMovementService,
-        ProductSalesVsCashPaybillService productSalesVsCashPaybillService)
+        ProductSalesVsCashPaybillService productSalesVsCashPaybillService,
+       GraphicalSalesService graphicalSalesService)
     {
         _employeeService = employeeService;
         _shopService = shopService;
@@ -43,6 +45,7 @@ public partial class AdminShellViewModel : ObservableObject
         _inventorySummaryService = inventorySummaryService;
         _stockMovementService = stockMovementService;
         _productSalesVsCashPaybillService = productSalesVsCashPaybillService;
+       _graphicalSalesService = graphicalSalesService;
 
         CurrentPage = new DashboardView(_employeeService);
     }
@@ -157,6 +160,25 @@ public partial class AdminShellViewModel : ObservableObject
         };
 
         viewModel.LoadRecordsCommand.Execute(null);
+    }
+
+
+    [RelayCommand]
+    private void ShowGraphicalSales()
+    {
+        PageTitle = "Graphical Sales Report";
+
+        var viewModel = new GraphicalSalesViewModel(
+            _graphicalSalesService,
+            _productSalesVsCashPaybillService,
+            _shopService);
+
+        CurrentPage = new GraphicalSalesView
+        {
+            DataContext = viewModel
+        };
+
+        viewModel.LoadReportCommand.Execute(null);
     }
 
 }
