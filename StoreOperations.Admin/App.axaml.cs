@@ -39,6 +39,8 @@ public partial class App : Application
                 new ProductSalesVsCashPaybillService(httpClient, authService);
            var graphicalSalesService =
                new GraphicalSalesService(httpClient, authService);
+           var dispensedWaterService =
+               new DispensedWaterService(httpClient, authService);
 
             desktop.MainWindow = new MainWindow
             {
@@ -51,7 +53,8 @@ public partial class App : Application
                     inventorySummaryService,
                     stockMovementService,
                     productSalesVsCashPaybillService,
-                   graphicalSalesService)
+                   graphicalSalesService,
+                   dispensedWaterService)
             };
         }
 

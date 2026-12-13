@@ -15,7 +15,7 @@ public static class MauiProgram
 
         builder.Services.AddSingleton(new HttpClient
         {
-            BaseAddress = new Uri("http://neoapp.runasp.net/")
+            BaseAddress = new Uri("http://127.0.0.1:5080/")
         });
 
         builder.Services.AddSingleton<AuthService>();
@@ -25,6 +25,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<DailySubmissionService>();
         builder.Services.AddSingleton<StockCountSubmissionService>();
         builder.Services.AddSingleton<StockReplenishmentService>();
+        builder.Services.AddSingleton<DispensedWaterService>();
 
 #if DEBUG
         builder.Logging.AddDebug();

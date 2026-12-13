@@ -43,14 +43,14 @@
                               HorizontalAlignment="Stretch">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:ShopFilterOption">
-                                <TextBlock Text="{Binding Name}"/>
+                                <TextBlock Foreground="#172B4D" Text="{Binding Name}"/>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                 </StackPanel>
 
                 <Button Grid.Column="3"
-                        Content="Generate Report"
+                        Content="Generate Report" Foreground="#172B4D"
                         Command="{Binding LoadRecordsCommand}"
                         Padding="18,10"
                         VerticalAlignment="Bottom"/>
@@ -157,8 +157,8 @@
 
                                     <Grid ColumnDefinitions="1.3*,*,*,*" ColumnSpacing="10">
                                         <TextBlock Grid.Column="0" Text="Caps" FontWeight="Bold" Foreground="#172B4D"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Products.Caps.StockOutQuantity}"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Products.Caps.ValuedSalesAmount, StringFormat='KSh {0:N2}'}"/>
+                                        <TextBlock Foreground="#172B4D" Grid.Column="1" Text="{Binding Products.Caps.StockOutQuantity}"/>
+                                        <TextBlock Foreground="#172B4D" Grid.Column="2" Text="{Binding Products.Caps.ValuedSalesAmount, StringFormat='KSh {0:N2}'}"/>
                                         <TextBlock Grid.Column="3" Text="{Binding Products.Caps.MissingPriceQuantity}" Foreground="#B45309"/>
                                     </Grid>
 
@@ -166,8 +166,8 @@
 
                                     <Grid ColumnDefinitions="1.3*,*,*,*" ColumnSpacing="10">
                                         <TextBlock Grid.Column="0" Text="Bottled Water" FontWeight="Bold" Foreground="#172B4D"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Products.BottledWater.StockOutQuantity}"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Products.BottledWater.ValuedSalesAmount, StringFormat='KSh {0:N2}'}"/>
+                                        <TextBlock Foreground="#172B4D" Grid.Column="1" Text="{Binding Products.BottledWater.StockOutQuantity}"/>
+                                        <TextBlock Foreground="#172B4D" Grid.Column="2" Text="{Binding Products.BottledWater.ValuedSalesAmount, StringFormat='KSh {0:N2}'}"/>
                                         <TextBlock Grid.Column="3" Text="{Binding Products.BottledWater.MissingPriceQuantity}" Foreground="#B45309"/>
                                     </Grid>
 
@@ -175,8 +175,8 @@
 
                                     <Grid ColumnDefinitions="1.3*,*,*,*" ColumnSpacing="10">
                                         <TextBlock Grid.Column="0" Text="Empty Bottles" FontWeight="Bold" Foreground="#172B4D"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Products.EmptyBottles.StockOutQuantity}"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Products.EmptyBottles.ValuedSalesAmount, StringFormat='KSh {0:N2}'}"/>
+                                        <TextBlock Foreground="#172B4D" Grid.Column="1" Text="{Binding Products.EmptyBottles.StockOutQuantity}"/>
+                                        <TextBlock Foreground="#172B4D" Grid.Column="2" Text="{Binding Products.EmptyBottles.ValuedSalesAmount, StringFormat='KSh {0:N2}'}"/>
                                         <TextBlock Grid.Column="3" Text="{Binding Products.EmptyBottles.MissingPriceQuantity}" Foreground="#B45309"/>
                                     </Grid>
 

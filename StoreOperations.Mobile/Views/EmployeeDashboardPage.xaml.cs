@@ -25,4 +25,11 @@ public partial class EmployeeDashboardPage : ContentPage
         await Shell.Current.GoToAsync(nameof(ExpenseRecordingPage));
     }
 
+
+    private async void OnDispensedWaterClicked(
+        object? sender,
+        EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(DispensedWaterPage));
+    }
 }

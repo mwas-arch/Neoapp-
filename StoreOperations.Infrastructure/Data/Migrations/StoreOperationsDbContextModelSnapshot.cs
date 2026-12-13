@@ -258,6 +258,131 @@ namespace StoreOperations.Infrastructure.Data.Migrations
                     b.ToTable("DailyShopRecords");
                 });
 
+            modelBuilder.Entity("StoreOperations.Domain.Entities.DispensedWaterFinancialRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("BuyingPricePerLitre")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CalculatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("DispensedWaterRecordId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("GrossProfit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LitresSold")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("SellingPricePerLitre")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalRevenue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DispensedWaterRecordId")
+                        .IsUnique();
+
+                    b.ToTable("DispensedWaterFinancialRecords");
+                });
+
+            modelBuilder.Entity("StoreOperations.Domain.Entities.DispensedWaterPriceSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("BuyingPricePerLitre")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("SellingPricePerLitre")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("EffectiveFrom")
+                        .IsUnique();
+
+                    b.ToTable("DispensedWaterPriceSchedules");
+                });
+
+            modelBuilder.Entity("StoreOperations.Domain.Entities.DispensedWaterRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("CurrentMeterReadingLitres")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("DispensedWaterLitres")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("IsNewMeter")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("PreviousMeterReadingLitres")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<Guid>("ShopId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubmittedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubmittedByUserId");
+
+                    b.HasIndex("ShopId", "BusinessDate")
+                        .IsUnique();
+
+                    b.ToTable("DispensedWaterRecords");
+                });
+
             modelBuilder.Entity("StoreOperations.Domain.Entities.Shop", b =>
                 {
                     b.Property<Guid>("Id")
@@ -660,6 +785,43 @@ namespace StoreOperations.Infrastructure.Data.Migrations
                 });
 
             modelBuilder.Entity("StoreOperations.Domain.Entities.DailyShopRecord", b =>
+                {
+                    b.HasOne("StoreOperations.Domain.Entities.Shop", "Shop")
+                        .WithMany()
+                        .HasForeignKey("ShopId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StoreOperations.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SubmittedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Shop");
+                });
+
+            modelBuilder.Entity("StoreOperations.Domain.Entities.DispensedWaterFinancialRecord", b =>
+                {
+                    b.HasOne("StoreOperations.Domain.Entities.DispensedWaterRecord", "DispensedWaterRecord")
+                        .WithOne()
+                        .HasForeignKey("StoreOperations.Domain.Entities.DispensedWaterFinancialRecord", "DispensedWaterRecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DispensedWaterRecord");
+                });
+
+            modelBuilder.Entity("StoreOperations.Domain.Entities.DispensedWaterPriceSchedule", b =>
+                {
+                    b.HasOne("StoreOperations.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StoreOperations.Domain.Entities.DispensedWaterRecord", b =>
                 {
                     b.HasOne("StoreOperations.Domain.Entities.Shop", "Shop")
                         .WithMany()

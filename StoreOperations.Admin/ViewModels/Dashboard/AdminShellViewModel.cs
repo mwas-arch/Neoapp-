@@ -18,6 +18,7 @@ public partial class AdminShellViewModel : ObservableObject
     private readonly StockMovementService _stockMovementService;
     private readonly ProductSalesVsCashPaybillService _productSalesVsCashPaybillService;
     private readonly GraphicalSalesService _graphicalSalesService;
+    private readonly DispensedWaterService _dispensedWaterService;
 
     [ObservableProperty]
     private string pageTitle = "Dashboard";
@@ -36,7 +37,8 @@ public partial class AdminShellViewModel : ObservableObject
         InventorySummaryService inventorySummaryService,
         StockMovementService stockMovementService,
         ProductSalesVsCashPaybillService productSalesVsCashPaybillService,
-       GraphicalSalesService graphicalSalesService)
+       GraphicalSalesService graphicalSalesService,
+       DispensedWaterService dispensedWaterService)
     {
         _employeeService = employeeService;
         _shopService = shopService;
@@ -46,6 +48,7 @@ public partial class AdminShellViewModel : ObservableObject
         _stockMovementService = stockMovementService;
         _productSalesVsCashPaybillService = productSalesVsCashPaybillService;
        _graphicalSalesService = graphicalSalesService;
+       _dispensedWaterService = dispensedWaterService;
 
         CurrentPage = new DashboardView(_employeeService);
     }
@@ -179,6 +182,24 @@ public partial class AdminShellViewModel : ObservableObject
         };
 
         viewModel.LoadReportCommand.Execute(null);
+    }
+
+
+    [RelayCommand]
+    private void ShowDispensedWater()
+    {
+        PageTitle = "Dispensed Water Pricing & Profitability";
+
+        var viewModel = new DispensedWaterViewModel(
+            _dispensedWaterService,
+            _shopService);
+
+        CurrentPage = new DispensedWaterView
+        {
+            DataContext = viewModel
+        };
+
+        viewModel.LoadPricesCommand.Execute(null);
     }
 
 }

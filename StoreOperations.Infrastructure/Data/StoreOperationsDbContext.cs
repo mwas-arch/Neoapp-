@@ -19,6 +19,15 @@ public class StoreOperationsDbContext
     public DbSet<DailyShopRecord> DailyShopRecords
         => Set<DailyShopRecord>();
 
+    public DbSet<DispensedWaterRecord> DispensedWaterRecords
+        => Set<DispensedWaterRecord>();
+
+    public DbSet<DispensedWaterPriceSchedule> DispensedWaterPriceSchedules
+        => Set<DispensedWaterPriceSchedule>();
+
+    public DbSet<DispensedWaterFinancialRecord> DispensedWaterFinancialRecords
+        => Set<DispensedWaterFinancialRecord>();
+
     public DbSet<StockReplenishmentRecord> StockReplenishmentRecords
         => Set<StockReplenishmentRecord>();
 
@@ -279,7 +288,39 @@ public class StoreOperationsDbContext
         builder.Entity<StockReplenishmentRecord>()
             .HasIndex(record => new { record.ShopId, record.SubmittedAtUtc });
     
-       builder.Entity<ShopInventoryBalance>()
+               builder.Entity<DispensedWaterRecord>()
+            .HasIndex(record => new
+            {
+                record.ShopId,
+                record.BusinessDate
+            })
+            .IsUnique();
+
+        builder.Entity<DispensedWaterRecord>()
+            .HasOne(record => record.Shop)
+            .WithMany()
+            .HasForeignKey(record => record.ShopId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<DispensedWaterRecord>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(record => record.SubmittedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<DispensedWaterRecord>()
+            .Property(record => record.PreviousMeterReadingLitres)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DispensedWaterRecord>()
+            .Property(record => record.CurrentMeterReadingLitres)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DispensedWaterRecord>()
+            .Property(record => record.DispensedWaterLitres)
+            .HasPrecision(18, 3);
+
+builder.Entity<ShopInventoryBalance>()
            .HasOne(balance => balance.Shop)
            .WithMany()
            .HasForeignKey(balance => balance.ShopId)
@@ -301,5 +342,62 @@ public class StoreOperationsDbContext
        builder.Entity<ShopInventoryBalance>()
            .Property(balance => balance.Quantity)
            .HasPrecision(18, 3);
+
+
+        // Global, effective-dated Dispensed Water prices.
+        builder.Entity<DispensedWaterPriceSchedule>()
+            .Property(price => price.BuyingPricePerLitre)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DispensedWaterPriceSchedule>()
+            .Property(price => price.SellingPricePerLitre)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DispensedWaterPriceSchedule>()
+            .HasIndex(price => price.EffectiveFrom)
+            .IsUnique();
+
+        builder.Entity<DispensedWaterPriceSchedule>()
+            .HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(price => price.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // One financial calculation per meter-reading record.
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .HasIndex(record => record.DispensedWaterRecordId)
+            .IsUnique();
+
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .HasOne(record => record.DispensedWaterRecord)
+            .WithOne()
+            .HasForeignKey<DispensedWaterFinancialRecord>(
+                record => record.DispensedWaterRecordId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .Property(record => record.LitresSold)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .Property(record => record.BuyingPricePerLitre)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .Property(record => record.SellingPricePerLitre)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .Property(record => record.TotalCost)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .Property(record => record.TotalRevenue)
+            .HasPrecision(18, 2);
+
+        builder.Entity<DispensedWaterFinancialRecord>()
+            .Property(record => record.GrossProfit)
+            .HasPrecision(18, 2);
+
 }
 }

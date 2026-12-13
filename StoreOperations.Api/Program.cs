@@ -1946,6 +1946,292 @@ app.MapPost("/api/daily-shop-records", async (
 .RequireAuthorization();
 
 
+
+// GET: Retrieve the previous meter reading and today's Dispensed Water record.
+app.MapGet("/api/dispensed-water/latest/{shopId:guid}", async (
+    Guid shopId,
+    StoreOperationsDbContext dbContext) =>
+{
+    if (shopId == Guid.Empty)
+        return Results.BadRequest(new { message = "Invalid shop." });
+
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == shopId && shop.IsActive);
+
+    if (shop is null)
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+
+    TimeZoneInfo kenyaTimeZone;
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var kenyaNow = TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.UtcNow,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaNow);
+
+    var previousRecord = await dbContext.DispensedWaterRecords
+        .Where(record =>
+            record.ShopId == shopId &&
+            record.BusinessDate < businessDate)
+        .OrderByDescending(record => record.BusinessDate)
+        .FirstOrDefaultAsync();
+
+    var todayRecord = await dbContext.DispensedWaterRecords
+        .FirstOrDefaultAsync(record =>
+            record.ShopId == shopId &&
+            record.BusinessDate == businessDate);
+
+    return Results.Ok(new
+    {
+        shopId,
+        shopName = shop.Name,
+        businessDate,
+        previousMeterReadingLitres =
+            previousRecord?.CurrentMeterReadingLitres,
+        previousBusinessDate = previousRecord?.BusinessDate,
+        todayRecord = todayRecord is null ? null : new
+        {
+            todayRecord.Id,
+            todayRecord.PreviousMeterReadingLitres,
+            todayRecord.CurrentMeterReadingLitres,
+            todayRecord.DispensedWaterLitres,
+            todayRecord.IsNewMeter,
+            todayRecord.SubmittedAtUtc
+        }
+    });
+})
+.RequireAuthorization();
+
+
+// POST: Submit or update today's Dispensed Water meter reading.
+app.MapPost("/api/dispensed-water", async (
+    DispensedWaterSubmissionRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext,
+    UserManager<ApplicationUser> userManager) =>
+{
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    var employee = await userManager.FindByIdAsync(userId);
+
+    if (employee is null)
+        return Results.Unauthorized();
+
+    if (request.ShopId == Guid.Empty ||
+        request.CurrentMeterReadingLitres < 0 ||
+        request.DispensedWaterLitres < 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Please provide valid non-negative meter readings and dispensed quantities."
+        });
+    }
+
+    var shop = await dbContext.Shops
+        .FirstOrDefaultAsync(shop =>
+            shop.Id == request.ShopId && shop.IsActive);
+
+    if (shop is null)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The selected shop does not exist or is inactive."
+        });
+    }
+
+    TimeZoneInfo kenyaTimeZone;
+    try
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("Africa/Nairobi");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        kenyaTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("E. Africa Standard Time");
+    }
+
+    var submittedAtUtc = DateTime.UtcNow;
+
+    var kenyaDateTime = TimeZoneInfo.ConvertTimeFromUtc(
+        submittedAtUtc,
+        kenyaTimeZone);
+
+    var businessDate = DateOnly.FromDateTime(kenyaDateTime);
+
+    // Always retrieve an earlier day's record.
+    // Today's existing submission must not become the baseline.
+    var previousRecord = await dbContext.DispensedWaterRecords
+        .Where(record =>
+            record.ShopId == request.ShopId &&
+            record.BusinessDate < businessDate)
+        .OrderByDescending(record => record.BusinessDate)
+        .FirstOrDefaultAsync();
+
+    decimal? previousReading = null;
+    decimal dispensedWaterLitres;
+
+    if (request.IsNewMeter)
+    {
+        // First reading or replacement meter:
+        // employee supplies the dispensed quantity manually.
+        dispensedWaterLitres = request.DispensedWaterLitres;
+    }
+    else
+    {
+        if (previousRecord is null)
+        {
+            return Results.BadRequest(new
+            {
+                message = "No previous meter reading exists. Please mark the meter as new or its previous reading as unknown."
+            });
+        }
+
+        previousReading =
+            previousRecord.CurrentMeterReadingLitres;
+
+        if (request.CurrentMeterReadingLitres < previousReading.Value)
+        {
+            return Results.BadRequest(new
+            {
+                message = "The current meter reading cannot be lower than the previous reading. If the meter was replaced or reset, mark it as a new meter."
+            });
+        }
+
+        // The server calculates the quantity.
+        dispensedWaterLitres =
+            request.CurrentMeterReadingLitres - previousReading.Value;
+    }
+
+    var record = await dbContext.DispensedWaterRecords
+        .FirstOrDefaultAsync(existing =>
+            existing.ShopId == request.ShopId &&
+            existing.BusinessDate == businessDate);
+
+    var isNewRecord = record is null;
+
+    if (record is null)
+    {
+        record = new DispensedWaterRecord
+        {
+            ShopId = request.ShopId,
+            BusinessDate = businessDate
+        };
+
+        dbContext.DispensedWaterRecords.Add(record);
+    }
+
+    record.SubmittedByUserId = userId;
+    record.SubmittedAtUtc = submittedAtUtc;
+    record.PreviousMeterReadingLitres = previousReading;
+    record.CurrentMeterReadingLitres =
+        request.CurrentMeterReadingLitres;
+    record.DispensedWaterLitres = dispensedWaterLitres;
+    record.IsNewMeter = request.IsNewMeter;
+
+    await dbContext.SaveChangesAsync();
+
+    // Update an existing financial snapshot without changing its prices.
+    var financialRecord = await dbContext.DispensedWaterFinancialRecords
+        .FirstOrDefaultAsync(item =>
+            item.DispensedWaterRecordId == record.Id);
+
+    if (financialRecord is not null)
+    {
+        financialRecord.LitresSold = record.DispensedWaterLitres;
+        financialRecord.TotalCost = decimal.Round(
+            financialRecord.LitresSold * financialRecord.BuyingPricePerLitre,
+            2,
+            MidpointRounding.AwayFromZero);
+        financialRecord.TotalRevenue = decimal.Round(
+            financialRecord.LitresSold * financialRecord.SellingPricePerLitre,
+            2,
+            MidpointRounding.AwayFromZero);
+        financialRecord.GrossProfit =
+            financialRecord.TotalRevenue - financialRecord.TotalCost;
+        financialRecord.CalculatedAtUtc = DateTime.UtcNow;
+
+        await dbContext.SaveChangesAsync();
+    }
+    else
+    {
+        var applicablePrice = await dbContext.DispensedWaterPriceSchedules
+            .Where(price =>
+                price.EffectiveFrom <= record.BusinessDate &&
+                (price.EffectiveTo == null ||
+                 record.BusinessDate < price.EffectiveTo))
+            .OrderByDescending(price => price.EffectiveFrom)
+            .FirstOrDefaultAsync();
+
+        if (applicablePrice is not null)
+        {
+            var litres = record.DispensedWaterLitres;
+            var cost = decimal.Round(
+                litres * applicablePrice.BuyingPricePerLitre,
+                2,
+                MidpointRounding.AwayFromZero);
+            var revenue = decimal.Round(
+                litres * applicablePrice.SellingPricePerLitre,
+                2,
+                MidpointRounding.AwayFromZero);
+
+            dbContext.DispensedWaterFinancialRecords.Add(
+                new DispensedWaterFinancialRecord
+                {
+                    DispensedWaterRecordId = record.Id,
+                    LitresSold = litres,
+                    BuyingPricePerLitre = applicablePrice.BuyingPricePerLitre,
+                    SellingPricePerLitre = applicablePrice.SellingPricePerLitre,
+                    TotalCost = cost,
+                    TotalRevenue = revenue,
+                    GrossProfit = revenue - cost,
+                    CalculatedAtUtc = DateTime.UtcNow
+                });
+
+            await dbContext.SaveChangesAsync();
+        }
+    }
+
+    return Results.Ok(new
+    {
+        message = isNewRecord
+            ? "Dispensed Water record saved successfully."
+            : "Dispensed Water record updated successfully.",
+        recordId = record.Id,
+        shopId = record.ShopId,
+        shopName = shop.Name,
+        businessDate = record.BusinessDate,
+        previousMeterReadingLitres =
+            record.PreviousMeterReadingLitres,
+        currentMeterReadingLitres =
+            record.CurrentMeterReadingLitres,
+        dispensedWaterLitres =
+            record.DispensedWaterLitres,
+        isNewMeter = record.IsNewMeter,
+        isNewRecord
+    });
+})
+.RequireAuthorization();
+
+
 // POST: Submit or update a shop's physical stock count.
 app.MapPost("/api/stock-counts", async (
     StockCountSubmissionRequest request,
@@ -3377,6 +3663,24 @@ app.MapGet("/api/admin/reports/graphical-sales", async (
         })
         .ToList();
 
+    var waterDailySales = await (
+        from financial in dbContext.DispensedWaterFinancialRecords.AsNoTracking()
+        join meter in dbContext.DispensedWaterRecords.AsNoTracking()
+            on financial.DispensedWaterRecordId equals meter.Id
+        where shopIds.Contains(meter.ShopId) &&
+              meter.BusinessDate >= startDate.Value &&
+              meter.BusinessDate <= endDate.Value
+        group financial by meter.BusinessDate into daily
+        orderby daily.Key
+        select new
+        {
+            businessDate = daily.Key,
+            litresSold = daily.Sum(record => record.LitresSold)
+        })
+        .ToListAsync();
+
+    var totalWaterLitresSold = waterDailySales.Sum(day => day.litresSold);
+
     var shopSales = shops.Select(shop =>
     {
         var shopRecords = records
@@ -3410,7 +3714,234 @@ app.MapGet("/api/admin/reports/graphical-sales", async (
         totalSales = totalCash + totalPaybill,
         financialSubmissionCount = records.Count,
         dailySales,
-        shopSales
+        shopSales,
+        totalWaterLitresSold,
+        waterDailySales
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+
+// ============================================================
+// DISPENSED WATER ADMIN PRICING AND FINANCIAL REPORTING
+// ============================================================
+
+// POST: Create a global dispensed-water price schedule.
+// Existing financial records retain their original price snapshots.
+app.MapPost("/api/admin/dispensed-water/prices", async (
+    DispensedWaterPriceScheduleRequest request,
+    HttpContext httpContext,
+    StoreOperationsDbContext dbContext) =>
+{
+    var userId = httpContext.User
+        .FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(userId))
+        return Results.Unauthorized();
+
+    if (request.BuyingPricePerLitre <= 0 ||
+        request.SellingPricePerLitre <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Buying and selling prices must be greater than zero."
+        });
+    }
+
+    var sameDateExists = await dbContext.DispensedWaterPriceSchedules
+        .AnyAsync(price => price.EffectiveFrom == request.EffectiveFrom);
+
+    if (sameDateExists)
+    {
+        return Results.Conflict(new
+        {
+            message = "A price schedule already exists for that effective date."
+        });
+    }
+
+    var previousSchedule = await dbContext.DispensedWaterPriceSchedules
+        .Where(price => price.EffectiveFrom < request.EffectiveFrom)
+        .OrderByDescending(price => price.EffectiveFrom)
+        .FirstOrDefaultAsync();
+
+    var nextSchedule = await dbContext.DispensedWaterPriceSchedules
+        .Where(price => price.EffectiveFrom > request.EffectiveFrom)
+        .OrderBy(price => price.EffectiveFrom)
+        .FirstOrDefaultAsync();
+
+    await using var transaction =
+        await dbContext.Database.BeginTransactionAsync();
+
+    if (previousSchedule is not null)
+        previousSchedule.EffectiveTo = request.EffectiveFrom;
+
+    var schedule = new DispensedWaterPriceSchedule
+    {
+        BuyingPricePerLitre = request.BuyingPricePerLitre,
+        SellingPricePerLitre = request.SellingPricePerLitre,
+        EffectiveFrom = request.EffectiveFrom,
+        EffectiveTo = nextSchedule?.EffectiveFrom,
+        CreatedByUserId = userId,
+        CreatedAtUtc = DateTime.UtcNow
+    };
+
+    dbContext.DispensedWaterPriceSchedules.Add(schedule);
+
+    await dbContext.SaveChangesAsync();
+
+    // Backfill only meter submissions that do not already have
+    // a financial record. Existing price snapshots are never changed.
+    var uncalculatedRecords = await dbContext.DispensedWaterRecords
+        .Where(record =>
+            !dbContext.DispensedWaterFinancialRecords.Any(financial =>
+                financial.DispensedWaterRecordId == record.Id))
+        .ToListAsync();
+
+    var backfilledCount = 0;
+
+    foreach (var meterRecord in uncalculatedRecords)
+    {
+        var applicablePrice = await dbContext.DispensedWaterPriceSchedules
+            .Where(price =>
+                price.EffectiveFrom <= meterRecord.BusinessDate &&
+                (price.EffectiveTo == null ||
+                 meterRecord.BusinessDate < price.EffectiveTo))
+            .OrderByDescending(price => price.EffectiveFrom)
+            .FirstOrDefaultAsync();
+
+        if (applicablePrice is null)
+            continue;
+
+        var litres = meterRecord.DispensedWaterLitres;
+
+        var cost = decimal.Round(
+            litres * applicablePrice.BuyingPricePerLitre,
+            2,
+            MidpointRounding.AwayFromZero);
+
+        var revenue = decimal.Round(
+            litres * applicablePrice.SellingPricePerLitre,
+            2,
+            MidpointRounding.AwayFromZero);
+
+        dbContext.DispensedWaterFinancialRecords.Add(
+            new DispensedWaterFinancialRecord
+            {
+                DispensedWaterRecordId = meterRecord.Id,
+                LitresSold = litres,
+                BuyingPricePerLitre = applicablePrice.BuyingPricePerLitre,
+                SellingPricePerLitre = applicablePrice.SellingPricePerLitre,
+                TotalCost = cost,
+                TotalRevenue = revenue,
+                GrossProfit = revenue - cost,
+                CalculatedAtUtc = DateTime.UtcNow
+            });
+
+        backfilledCount++;
+    }
+
+    await dbContext.SaveChangesAsync();
+    await transaction.CommitAsync();
+
+    return Results.Ok(new
+    {
+        message = "Dispensed Water prices saved successfully.",
+        schedule.Id,
+        schedule.BuyingPricePerLitre,
+        schedule.SellingPricePerLitre,
+        schedule.EffectiveFrom,
+        schedule.EffectiveTo,
+        backfilledCount
+    });
+})
+.RequireAuthorization("AdminOnly");
+
+// GET: Retrieve global dispensed-water price history.
+app.MapGet("/api/admin/dispensed-water/prices", async (
+    StoreOperationsDbContext dbContext) =>
+{
+    var schedules = await dbContext.DispensedWaterPriceSchedules
+        .AsNoTracking()
+        .OrderByDescending(price => price.EffectiveFrom)
+        .Select(price => new
+        {
+            price.Id,
+            price.BuyingPricePerLitre,
+            price.SellingPricePerLitre,
+            price.EffectiveFrom,
+            price.EffectiveTo,
+            price.CreatedAtUtc
+        })
+        .ToListAsync();
+
+    return Results.Ok(schedules);
+})
+.RequireAuthorization("AdminOnly");
+
+// GET: Dispensed Water profitability report.
+// This is separate from DailyFinancialRecord sales and expenses.
+app.MapGet("/api/admin/dispensed-water/financial-records", async (
+    StoreOperationsDbContext dbContext,
+    Guid? shopId,
+    DateOnly? fromDate,
+    DateOnly? toDate) =>
+{
+    if (fromDate.HasValue &&
+        toDate.HasValue &&
+        fromDate.Value > toDate.Value)
+    {
+        return Results.BadRequest(new
+        {
+            message = "The start date cannot be after the end date."
+        });
+    }
+
+    var query =
+        from financial in dbContext.DispensedWaterFinancialRecords.AsNoTracking()
+        join meter in dbContext.DispensedWaterRecords.AsNoTracking()
+            on financial.DispensedWaterRecordId equals meter.Id
+        join shop in dbContext.Shops.AsNoTracking()
+            on meter.ShopId equals shop.Id
+        select new
+        {
+            financial.Id,
+            DispensedWaterRecordId = meter.Id,
+            meter.ShopId,
+            ShopName = shop.Name,
+            meter.BusinessDate,
+            financial.LitresSold,
+            financial.BuyingPricePerLitre,
+            financial.SellingPricePerLitre,
+            financial.TotalCost,
+            financial.TotalRevenue,
+            financial.GrossProfit,
+            financial.CalculatedAtUtc
+        };
+
+    if (shopId.HasValue)
+        query = query.Where(record => record.ShopId == shopId.Value);
+
+    if (fromDate.HasValue)
+        query = query.Where(record => record.BusinessDate >= fromDate.Value);
+
+    if (toDate.HasValue)
+        query = query.Where(record => record.BusinessDate <= toDate.Value);
+
+    var records = await query
+        .OrderByDescending(record => record.BusinessDate)
+        .ThenBy(record => record.ShopName)
+        .ToListAsync();
+
+    return Results.Ok(new
+    {
+        records,
+        totals = new
+        {
+            TotalLitresSold = records.Sum(record => record.LitresSold),
+            TotalCost = records.Sum(record => record.TotalCost),
+            TotalRevenue = records.Sum(record => record.TotalRevenue),
+            GrossProfit = records.Sum(record => record.GrossProfit)
+        }
     });
 })
 .RequireAuthorization("AdminOnly");
@@ -3445,6 +3976,11 @@ public record UpdateShopRequest(
     string? ManagerName,
     bool IsActive
 );
+
+public record DispensedWaterPriceScheduleRequest(
+    decimal BuyingPricePerLitre,
+    decimal SellingPricePerLitre,
+    DateOnly EffectiveFrom);
 
 public record UpdateStockReplenishmentPricesRequest(
     decimal? CapsBuyingPrice,

@@ -1,0 +1,265 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             x:Class="StoreOperations.Admin.Views.Dashboard.GraphicalSalesView"
+             x:DataType="vm:GraphicalSalesViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*"
+          Margin="25"
+          RowSpacing="15">
+
+        <StackPanel Grid.Row="0" Spacing="5">
+            <TextBlock Text="Graphical Sales Report"
+                       FontSize="22"
+                       FontWeight="Bold"
+                       Foreground="#172B4D"/>
+            <TextBlock Text="Visualise daily sales, shop performance, payment methods and FIFO-valued product stock-outs."
+                       Foreground="#778399"
+                       TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <Border Grid.Row="1"
+                Background="#F3F5F9"
+                CornerRadius="8"
+                Padding="15">
+            <Grid ColumnDefinitions="*,*,*,Auto"
+                  ColumnSpacing="12">
+
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Text="Start Date"
+                               FontWeight="Bold"
+                               Foreground="#172B4D"/>
+                    <DatePicker SelectedDate="{Binding StartDate}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="6">
+                    <TextBlock Text="End Date"
+                               FontWeight="Bold"
+                               Foreground="#172B4D"/>
+                    <DatePicker SelectedDate="{Binding EndDate}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Text="Shop"
+                               FontWeight="Bold"
+                               Foreground="#172B4D"/>
+                    <ComboBox ItemsSource="{Binding Shops}"
+                              SelectedItem="{Binding SelectedShop}"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ShopFilterOption">
+                                <TextBlock Text="{Binding Name}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <Button Grid.Column="3"
+                        Content="Generate Report"
+                        Command="{Binding LoadReportCommand}"
+                        Padding="18,10"
+                        VerticalAlignment="Bottom"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2"
+              RowDefinitions="Auto,*"
+              RowSpacing="12">
+
+            <StackPanel Grid.Row="0" Spacing="8">
+                <Border Background="#EAF1FC"
+                        CornerRadius="6"
+                        Padding="12">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Foreground="#174EA6"
+                               TextWrapping="Wrap"/>
+                </Border>
+
+                <Border Background="#FFF8E8"
+                        CornerRadius="6"
+                        Padding="12"
+                        IsVisible="{Binding ValuationWarning.Length}">
+                    <TextBlock Text="{Binding ValuationWarning}"
+                               Foreground="#805B13"
+                               TextWrapping="Wrap"/>
+                </Border>
+
+                <Grid ColumnDefinitions="*,*,*,*"
+                      ColumnSpacing="10">
+
+                    <Border Grid.Column="0"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="TOTAL SALES"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="#778399"/>
+                            <TextBlock Text="{Binding TotalSales, StringFormat='KSh {0:N2}'}"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       Foreground="#174EA6"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="CASH SALES"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="#778399"/>
+                            <TextBlock Text="{Binding TotalCashSales, StringFormat='KSh {0:N2}'}"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="#172B4D"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="PAYBILL SALES"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="#778399"/>
+                            <TextBlock Text="{Binding TotalPaybillSales, StringFormat='KSh {0:N2}'}"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="#172B4D"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="3"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="SUBMISSIONS"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="#778399"/>
+                            <TextBlock Text="{Binding FinancialSubmissionCount}"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       Foreground="#172B4D"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+
+                <Grid ColumnDefinitions="*,*"
+                      RowDefinitions="Auto,Auto"
+                      ColumnSpacing="15"
+                      RowSpacing="15">
+
+                    <Border Grid.Row="0"
+                            Grid.Column="0"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="15">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Daily Sales Trend"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="#172B4D"/>
+                            <TextBlock Text="Cash, Paybill and total sales by business date"
+                                       FontSize="11"
+                                       Foreground="#778399"/>
+                            <lvc:CartesianChart Series="{Binding DailySalesSeries}"
+                                               XAxes="{Binding DailyXAxes}"
+                                               YAxes="{Binding DailyYAxes}"
+                                               Height="280"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="0"
+                            Grid.Column="1"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="15">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Shop Sales Comparison"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="#172B4D"/>
+                            <TextBlock Text="Total financial sales grouped by shop"
+                                       FontSize="11"
+                                       Foreground="#778399"/>
+                            <lvc:CartesianChart Series="{Binding ShopSalesSeries}"
+                                               XAxes="{Binding ShopXAxes}"
+                                               YAxes="{Binding ShopYAxes}"
+                                               Height="280"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="1"
+                            Grid.Column="0"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="15">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Cash vs Paybill"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="#172B4D"/>
+                            <TextBlock Text="Payment method breakdown for the selected period"
+                                       FontSize="11"
+                                       Foreground="#778399"/>
+                            <lvc:PieChart Series="{Binding PaymentMethodSeries}"
+                                          Height="280"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="1"
+                            Grid.Column="1"
+                            Background="White"
+                            BorderBrush="#DCE2EA"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="15">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Sales by Product"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="#172B4D"/>
+                            <TextBlock Text="FIFO-valued stock-outs, not assumed cash sales"
+                                       FontSize="11"
+                                       Foreground="#778399"/>
+                            <lvc:CartesianChart Series="{Binding ProductSalesSeries}"
+                                               Height="280"/>
+                            <TextBlock Text="{Binding FifoValuedProductSales, StringFormat='Total FIFO-valued amount: KSh {0:N2}'}"
+                                       FontWeight="Bold"
+                                       Foreground="#174EA6"/>
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

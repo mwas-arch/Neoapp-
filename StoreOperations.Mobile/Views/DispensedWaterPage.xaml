@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="StoreOperations.Mobile.Views.DispensedWaterPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Dispensed Water"
+    BackgroundColor="{AppThemeBinding Light=#F5F6FA, Dark=#121212}">
+
+    <Grid Padding="20"
+          RowDefinitions="*,Auto"
+          RowSpacing="16">
+
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Spacing="18">
+
+                <Label
+                    Text="Record Dispensed Water"
+                    FontSize="25"
+                    FontAttributes="Bold"
+                    TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+
+                <Label
+                    x:Name="ShopNameLabel"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    TextColor="#2457C5" />
+
+                <Border
+                    Padding="16"
+                    Stroke="#D5DAE3"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12">
+
+                    <VerticalStackLayout Spacing="10">
+                        <Label
+                            Text="Previous Meter Reading"
+                            FontSize="17"
+                            FontAttributes="Bold" />
+
+                        <Label
+                            x:Name="PreviousReadingLabel"
+                            Text="Loading..."
+                            FontSize="20"
+                            FontAttributes="Bold"
+                            TextColor="#087E8B" />
+
+                        <Label
+                            x:Name="PreviousDateLabel"
+                            FontSize="13"
+                            TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border
+                    Padding="16"
+                    Stroke="#D5DAE3"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12">
+
+                    <VerticalStackLayout Spacing="12">
+                        <Label
+                            Text="Meter Information"
+                            FontSize="19"
+                            FontAttributes="Bold" />
+
+                        <Label
+                            Text="Is this a new or replacement meter, or is the previous reading unknown?"
+                            FontSize="14" />
+
+                        <HorizontalStackLayout Spacing="10">
+                            <CheckBox
+                                x:Name="NewMeterCheckBox"
+                                CheckedChanged="OnNewMeterCheckedChanged" />
+
+                            <Label
+                                Text="Yes, use manual dispensed quantity"
+                                VerticalOptions="Center"
+                                FontSize="14" />
+                        </HorizontalStackLayout>
+
+                        <Label
+                            Text="Current meter reading (litres)"
+                            FontAttributes="Bold" />
+
+                        <Entry
+                            x:Name="CurrentReadingEntry"
+                            Placeholder="Enter current meter reading"
+                            Keyboard="Numeric"
+                            TextChanged="OnMeterInputChanged" />
+
+                        <Label
+                            Text="Dispensed water (litres)"
+                            FontAttributes="Bold" />
+
+                        <Entry
+                            x:Name="DispensedWaterEntry"
+                            Placeholder="Calculated automatically"
+                            Keyboard="Numeric"
+                            IsReadOnly="True" />
+
+                        <Label
+                            x:Name="CalculationInfoLabel"
+                            FontSize="13"
+                            TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <ActivityIndicator
+                    x:Name="LoadingIndicator"
+                    IsRunning="False"
+                    IsVisible="False"
+                    Color="#087E8B" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Button
+            x:Name="SubmitButton"
+            Grid.Row="1"
+            Text="Submit Dispensed Water"
+            HeightRequest="55"
+            BackgroundColor="#087E8B"
+            TextColor="White"
+            FontAttributes="Bold"
+            CornerRadius="12"
+            Clicked="OnSubmitClicked" />
+
+    </Grid>
+</ContentPage>

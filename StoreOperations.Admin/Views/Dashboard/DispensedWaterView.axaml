@@ -1,0 +1,319 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreOperations.Admin.ViewModels.Dashboard"
+             xmlns:model="using:StoreOperations.Admin.Models"
+             x:Class="StoreOperations.Admin.Views.Dashboard.DispensedWaterView"
+             x:DataType="vm:DispensedWaterViewModel">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="25" Spacing="18">
+
+            <StackPanel Spacing="5">
+                <TextBlock Text="Dispensed Water Pricing &amp; Profitability"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="#172B4D"/>
+
+                <TextBlock Text="Configure global litre prices and review dispensed-water financial performance."
+                           Foreground="#778399"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <!-- Price configuration -->
+            <Border Background="#F3F5F9"
+                    CornerRadius="8"
+                    Padding="18">
+
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Configure Global Prices"
+                               FontSize="17"
+                               FontWeight="Bold"
+                               Foreground="#172B4D"/>
+
+                    <Grid ColumnDefinitions="*,*,*,Auto"
+                          ColumnSpacing="12">
+
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Buying Price per Litre"
+                                       FontWeight="Bold"/>
+                            <NumericUpDown Value="{Binding BuyingPricePerLitre}"
+                                           Minimum="0"
+                                           Increment="0.50"
+                                           FormatString="N2"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="Selling Price per Litre"
+                                       FontWeight="Bold"/>
+                            <NumericUpDown Value="{Binding SellingPricePerLitre}"
+                                           Minimum="0"
+                                           Increment="0.50"
+                                           FormatString="N2"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="6">
+                            <TextBlock Text="Effective From"
+                                       FontWeight="Bold"/>
+                            <DatePicker SelectedDate="{Binding EffectiveFrom}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="3"
+                                Content="Save Prices" Foreground="#172B4D"
+                                Command="{Binding SavePriceCommand}"
+                                Padding="18,10"
+                                VerticalAlignment="Bottom"/>
+                    </Grid>
+
+                    <TextBlock Text="Prices are global across all shops. Existing financial records retain their original price snapshots."
+                               Foreground="#778399"
+                               FontSize="11"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Price history -->
+            <Border Background="White"
+                    BorderBrush="#DCE2EA"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="18">
+
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Price History"
+                                   FontSize="17"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+
+                        <Button Grid.Column="1"
+                                Content="Refresh Prices"
+                                Command="{Binding LoadPricesCommand}"
+                                Padding="12,7"/>
+                    </Grid>
+
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Prices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="model:DispensedWaterPriceDto">
+                                    <Border BorderBrush="#EDF0F4"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="8">
+                                        <Grid ColumnDefinitions="1.2*,*,*,*,*"
+                                              ColumnSpacing="12">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding EffectiveFrom, StringFormat='Effective: {0}'}"
+                                                       Foreground="#172B4D"/>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding BuyingPricePerLitre, StringFormat='Buy: KES {0:N2}'}"/>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding SellingPricePerLitre, StringFormat='Sell: KES {0:N2}'}"/>
+                                            <TextBlock Grid.Column="3"
+                                                       Text="{Binding EffectiveTo, StringFormat='Until: {0}'}"/>
+                                            <TextBlock Grid.Column="4"
+                                                       Text="{Binding CreatedAtUtc, StringFormat='Created: {0:dd MMM yyyy}'}"
+                                                       Foreground="#778399"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <!-- Report filters -->
+            <Border Background="#F3F5F9"
+                    CornerRadius="8"
+                    Padding="18">
+
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Profitability Report"
+                               FontSize="17"
+                               FontWeight="Bold"
+                               Foreground="#172B4D"/>
+
+                    <Grid ColumnDefinitions="*,*,*,Auto"
+                          ColumnSpacing="12">
+
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock Text="Start Date"
+                                       FontWeight="Bold"/>
+                            <DatePicker SelectedDate="{Binding StartDate}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="End Date"
+                                       FontWeight="Bold"/>
+                            <DatePicker SelectedDate="{Binding EndDate}"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Spacing="6">
+                            <TextBlock Text="Shop"
+                                       FontWeight="Bold"/>
+                            <ComboBox ItemsSource="{Binding Shops}"
+                                      SelectedItem="{Binding SelectedShop}"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ShopFilterOption">
+                                        <TextBlock Text="{Binding Name}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <Button Grid.Column="3"
+                                Content="Generate Report" Foreground="#172B4D"
+                                Command="{Binding LoadReportCommand}"
+                                Padding="18,10"
+                                VerticalAlignment="Bottom"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Financial summary -->
+            <Grid ColumnDefinitions="*,*,*,*"
+                  ColumnSpacing="12">
+
+                <Border Grid.Column="0"
+                        Background="#EAF1FC"
+                        CornerRadius="8"
+                        Padding="15">
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="LITRES SOLD"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#526782"/>
+                        <TextBlock Text="{Binding TotalLitresSold, StringFormat='{}{0:N3} L'}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1"
+                        Background="#F3F5F9"
+                        CornerRadius="8"
+                        Padding="15">
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="TOTAL COST"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#526782"/>
+                        <TextBlock Text="{Binding TotalCost, StringFormat='KES {0:N2}'}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2"
+                        Background="#EAF1FC"
+                        CornerRadius="8"
+                        Padding="15">
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="TOTAL REVENUE"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#526782"/>
+                        <TextBlock Text="{Binding TotalRevenue, StringFormat='KES {0:N2}'}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3"
+                        Background="#E8F5E9"
+                        CornerRadius="8"
+                        Padding="15">
+                    <StackPanel Spacing="5">
+                        <TextBlock Text="GROSS PROFIT"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="#526782"/>
+                        <TextBlock Text="{Binding GrossProfit, StringFormat='KES {0:N2}'}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#172B4D"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Status -->
+            <Border Background="#EAF1FC"
+                    CornerRadius="6"
+                    Padding="12">
+                <TextBlock Text="{Binding StatusMessage}"
+                           Foreground="#172B4D"
+                           TextWrapping="Wrap"/>
+            </Border>
+
+            <!-- Financial records -->
+            <Border Background="White"
+                    BorderBrush="#DCE2EA"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="18">
+
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Dispensed Water Financial Records"
+                               FontSize="17"
+                               FontWeight="Bold"
+                               Foreground="#172B4D"/>
+
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                        <StackPanel MinWidth="1050" Spacing="8">
+
+                            <Grid ColumnDefinitions="1.2*,*,*,*,*,*,*,*"
+                                  ColumnSpacing="10">
+                                <TextBlock Foreground="#172B4D" Text="SHOP" FontWeight="Bold" FontSize="11"/>
+                                <TextBlock Foreground="#172B4D" Grid.Column="1" Text="DATE" FontWeight="Bold" FontSize="11"/>
+                                <TextBlock Foreground="#172B4D" Grid.Column="2" Text="LITRES" FontWeight="Bold" FontSize="11"/>
+                                <TextBlock Foreground="#172B4D" Grid.Column="3" Text="BUY/LITRE" FontWeight="Bold" FontSize="11"/>
+                                <TextBlock Foreground="#172B4D" Grid.Column="4" Text="SELL/LITRE" FontWeight="Bold" FontSize="11"/>
+                                <TextBlock Foreground="#172B4D" Grid.Column="5" Text="COST" FontWeight="Bold" FontSize="11"/>
+                                <TextBlock Foreground="#172B4D" Grid.Column="6" Text="REVENUE" FontWeight="Bold" FontSize="11"/>
+                                <TextBlock Foreground="#172B4D" Grid.Column="7" Text="PROFIT" FontWeight="Bold" FontSize="11"/>
+                            </Grid>
+
+                            <Border Height="1" Background="IndianRed"/>
+
+                            <ItemsControl ItemsSource="{Binding Records}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="model:DispensedWaterFinancialDto">
+                                        <Border BorderBrush="#EDF0F4"
+                                                BorderThickness="0,0,0,1"
+                                                Padding="8,10">
+                                            <Grid ColumnDefinitions="1.2*,*,*,*,*,*,*,*"
+                                                  ColumnSpacing="10">
+                                                <TextBlock Foreground="#172B4D" Text="{Binding ShopName}"
+                                                           FontWeight="Bold"/>
+                                                <TextBlock Foreground="#172B4D" Grid.Column="1"
+                                                           Text="{Binding BusinessDate}"/>
+                                                <TextBlock Foreground="#172B4D" Grid.Column="2"
+                                                           Text="{Binding LitresSold, StringFormat='{}{0:N3}'}"/>
+                                                <TextBlock Foreground="#172B4D" Grid.Column="3"
+                                                           Text="{Binding BuyingPricePerLitre, StringFormat='{}{0:N2}'}"/>
+                                                <TextBlock Foreground="#172B4D" Grid.Column="4"
+                                                           Text="{Binding SellingPricePerLitre, StringFormat='{}{0:N2}'}"/>
+                                                <TextBlock Foreground="#172B4D" Grid.Column="5"
+                                                           Text="{Binding TotalCost, StringFormat='{}{0:N2}'}"/>
+                                                <TextBlock Foreground="#172B4D" Grid.Column="6"
+                                                           Text="{Binding TotalRevenue, StringFormat='{}{0:N2}'}"/>
+                                                <TextBlock Grid.Column="7"
+                                                           Text="{Binding GrossProfit, StringFormat='{}{0:N2}'}"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -13,6 +13,9 @@ public class GraphicalSalesResponse
 
     public List<GraphicalDailySalesDto> DailySales { get; set; } = [];
     public List<GraphicalShopSalesDto> ShopSales { get; set; } = [];
+
+    public decimal TotalWaterLitresSold { get; set; }
+    public List<GraphicalDailyWaterSalesDto> WaterDailySales { get; set; } = [];
 }
 
 public class GraphicalDailySalesDto
@@ -21,6 +24,12 @@ public class GraphicalDailySalesDto
     public decimal CashSales { get; set; }
     public decimal PaybillSales { get; set; }
     public decimal TotalSales { get; set; }
+}
+
+public class GraphicalDailyWaterSalesDto
+{
+    public DateOnly BusinessDate { get; set; }
+    public decimal LitresSold { get; set; }
 }
 
 public class GraphicalShopSalesDto

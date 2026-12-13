@@ -18,6 +18,7 @@ public partial class GraphicalSalesViewModel : ObservableObject
     public ObservableCollection<ShopFilterOption> Shops { get; } = new();
 
     public ObservableCollection<ISeries> DailySalesSeries { get; } = new();
+    public ObservableCollection<ISeries> WaterSalesSeries { get; } = new();
     public ObservableCollection<ISeries> ShopSalesSeries { get; } = new();
     public ObservableCollection<ISeries> PaymentMethodSeries { get; } = new();
     public ObservableCollection<ISeries> ProductSalesSeries { get; } = new();
@@ -27,6 +28,12 @@ public partial class GraphicalSalesViewModel : ObservableObject
 
     [ObservableProperty]
     private Axis[] dailyYAxes = [];
+
+    [ObservableProperty]
+    private Axis[] waterXAxes = [];
+
+    [ObservableProperty]
+    private Axis[] waterYAxes = [];
 
     [ObservableProperty]
     private Axis[] shopXAxes = [];
@@ -66,6 +73,9 @@ public partial class GraphicalSalesViewModel : ObservableObject
 
     [ObservableProperty]
     private decimal fifoValuedProductSales;
+
+    [ObservableProperty]
+    private decimal totalWaterLitresSold;
 
     public GraphicalSalesViewModel(
         GraphicalSalesService graphicalSalesService,
@@ -157,6 +167,10 @@ public partial class GraphicalSalesViewModel : ObservableObject
             FinancialSubmissionCount = financialReport.FinancialSubmissionCount;
 
             BuildDailySalesChart(financialReport.DailySales);
+
+            TotalWaterLitresSold = financialReport.TotalWaterLitresSold;
+            BuildWaterSalesChart(financialReport.WaterDailySales);
+
             BuildShopSalesChart(financialReport.ShopSales);
             BuildPaymentMethodChart(
                 financialReport.TotalCashSales,
@@ -214,6 +228,36 @@ public partial class GraphicalSalesViewModel : ObservableObject
         DailyYAxes =
         [
             new Axis { Name = "Sales (KES)" }
+        ];
+    }
+
+    private void BuildWaterSalesChart(
+        IReadOnlyCollection<GraphicalDailyWaterSalesDto> records)
+    {
+        WaterSalesSeries.Clear();
+
+        var ordered = records.OrderBy(r => r.BusinessDate).ToList();
+
+        WaterSalesSeries.Add(new LineSeries<double>
+        {
+            Name = "Water Sold (Litres)",
+            Values = ordered.Select(r => (double)r.LitresSold).ToArray()
+        });
+
+        WaterXAxes =
+        [
+            new Axis
+            {
+                Labels = ordered
+                    .Select(r => r.BusinessDate.ToString("dd MMM"))
+                    .ToArray(),
+                Name = "Business Date"
+            }
+        ];
+
+        WaterYAxes =
+        [
+            new Axis { Name = "Water Sold (Litres)" }
         ];
     }
 

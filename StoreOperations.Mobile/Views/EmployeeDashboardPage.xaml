@@ -49,7 +49,17 @@
                 Clicked="OnStockReplenishmentClicked" />
 
         
-           <Button
+                   <Button
+            Text="Dispensed Water"
+            FontSize="18"
+            FontAttributes="Bold"
+            HeightRequest="75"
+            CornerRadius="14"
+            BackgroundColor="#087E8B"
+            TextColor="White"
+            Clicked="OnDispensedWaterClicked" />
+
+        <Button
                Text="Expenses &amp; Sales"
                FontSize="18"
                FontAttributes="Bold"

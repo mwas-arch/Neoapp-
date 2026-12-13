@@ -94,6 +94,13 @@
                            Background="Transparent"
                            Foreground="White"
                            Command="{Binding ShowGraphicalSalesCommand}"/>
+
+                  <Button Content="Dispensed Water Pricing &amp; Profitability"
+                          HorizontalContentAlignment="Left"
+                          Padding="16,13"
+                          Background="Transparent"
+                          Foreground="White"
+                          Command="{Binding ShowDispensedWaterCommand}"/>
                 </StackPanel>
 
                 <!-- LOGOUT -->

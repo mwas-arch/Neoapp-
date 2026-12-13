@@ -19,7 +19,8 @@ public partial class MainViewModel : ViewModelBase
         InventorySummaryService inventorySummaryService,
         StockMovementService stockMovementService,
         ProductSalesVsCashPaybillService productSalesVsCashPaybillService,
-       GraphicalSalesService graphicalSalesService)
+       GraphicalSalesService graphicalSalesService,
+       DispensedWaterService dispensedWaterService)
         {
         _authService = authService;
         AdminShell = new AdminShellViewModel(
@@ -30,7 +31,8 @@ public partial class MainViewModel : ViewModelBase
             inventorySummaryService,
             stockMovementService,
             productSalesVsCashPaybillService,
-           graphicalSalesService);
+           graphicalSalesService,
+           dispensedWaterService);
         _ = InitializeSetupStatusAsync();
     }
 
