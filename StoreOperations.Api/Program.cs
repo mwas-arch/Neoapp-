@@ -191,7 +191,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// HTTPS redirection disabled temporarily until SSL is configured.
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -898,117 +898,154 @@ app.MapPost("/api/auth/reset-password/mobile", async (
 // Employee login
 app.MapPost("/api/auth/login", async (
     LoginRequest request,
-    UserManager<ApplicationUser> userManager) =>
+    UserManager<ApplicationUser> userManager,
+    ILogger<Program> logger) =>
 {
-    var validationResults = new List<ValidationResult>();
-    var validationContext = new ValidationContext(request);
+    var stage = "Validating login request";
 
-    if (!Validator.TryValidateObject(
-        request,
-        validationContext,
-        validationResults,
-        validateAllProperties: true))
+    try
     {
-        return Results.BadRequest(new
+        var validationResults = new List<ValidationResult>();
+        var validationContext = new ValidationContext(request);
+
+        if (!Validator.TryValidateObject(request, validationContext,
+            validationResults, validateAllProperties: true))
         {
-            message = "Login details are invalid.",
-            errors = validationResults.Select(
-                error => error.ErrorMessage).ToArray()
+            return Results.BadRequest(new
+            {
+                message = "Login details are invalid.",
+                errors = validationResults.Select(
+                    error => error.ErrorMessage).ToArray()
+            });
+        }
 
-        });
-    }
+        stage = "Finding user";
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await userManager.FindByEmailAsync(email);
 
-    var email = request.Email.Trim().ToLowerInvariant();
-    var user = await userManager.FindByEmailAsync(email);
+        if (user is null)
+            return Results.Unauthorized();
 
-    if (user is null)
-    {
-        return Results.Unauthorized();
-    }
+        stage = "Checking account lockout";
+        if (await userManager.IsLockedOutAsync(user))
+            return Results.Unauthorized();
 
-    if (await userManager.IsLockedOutAsync(user))
-    {
-        return Results.Unauthorized();
-    }
+        stage = "Checking password";
+        var passwordValid = await userManager.CheckPasswordAsync(
+            user, request.Password);
 
-    var passwordValid = await userManager.CheckPasswordAsync(
-        user, request.Password);
-
-    if (!passwordValid)
-    {
-        await userManager.AccessFailedAsync(user);
-        return Results.Unauthorized();
-    }
-
-    await userManager.ResetAccessFailedCountAsync(user);
-
-    if (!await userManager.IsEmailConfirmedAsync(user))
-    {
-        return Results.Json(
-            new { message = "Please confirm your email before signing in." },
-            statusCode: StatusCodes.Status403Forbidden);
-    }
-
-    if (user.ApprovalStatus != EmployeeApprovalStatus.Approved)
-    {
-        var message = user.ApprovalStatus switch
+        if (!passwordValid)
         {
-            EmployeeApprovalStatus.Pending =>
-                "Your account is awaiting administrator approval.",
-            EmployeeApprovalStatus.Rejected =>
-                "Your account has not been approved.",
-            _ => "Your account is not approved."
+            await userManager.AccessFailedAsync(user);
+            return Results.Unauthorized();
+        }
+
+        stage = "Resetting failed login attempts";
+        await userManager.ResetAccessFailedCountAsync(user);
+
+        stage = "Checking email confirmation";
+        if (!await userManager.IsEmailConfirmedAsync(user))
+        {
+            return Results.Json(
+                new { message = "Please confirm your email before signing in." },
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        stage = "Checking administrator approval";
+        if (user.ApprovalStatus != EmployeeApprovalStatus.Approved)
+        {
+            var message = user.ApprovalStatus switch
+            {
+                EmployeeApprovalStatus.Pending =>
+                    "Your account is awaiting administrator approval.",
+                EmployeeApprovalStatus.Rejected =>
+                    "Your account has not been approved.",
+                _ => "Your account is not approved."
+            };
+
+            return Results.Json(new { message },
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        stage = "Retrieving user roles";
+        var roles = await userManager.GetRolesAsync(user);
+
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, user.Id),
+            new(JwtRegisteredClaimNames.Email, user.Email!),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(ClaimTypes.NameIdentifier, user.Id),
+            new(ClaimTypes.Name, user.FullName)
         };
 
-        return Results.Json(
-            new { message },
-            statusCode: StatusCodes.Status403Forbidden);
-    }
+        foreach (var role in roles)
+            claims.Add(new Claim(ClaimTypes.Role, role));
 
-    var claims = new List<Claim>
-    {
-        new(JwtRegisteredClaimNames.Sub, user.Id),
-        new(JwtRegisteredClaimNames.Email, user.Email!),
-        new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-        new(ClaimTypes.NameIdentifier, user.Id),
-        new(ClaimTypes.Name, user.FullName)
-    };
+        stage = "Generating access token";
+        var expiresAt = DateTime.UtcNow.AddMinutes(30);
 
-    var roles = await userManager.GetRolesAsync(user);
+        var credentials = new SigningCredentials(
+            signingKey, SecurityAlgorithms.HmacSha256);
 
-    foreach (var role in roles)
-    {
-        claims.Add(new Claim(ClaimTypes.Role, role));
-    }
+        var jwt = new JwtSecurityToken(
+            issuer: jwtIssuer,
+            audience: jwtAudience,
+            claims: claims,
+            expires: expiresAt,
+            signingCredentials: credentials);
 
-    var expiresAt = DateTime.UtcNow.AddMinutes(30);
+        var accessToken = new JwtSecurityTokenHandler().WriteToken(jwt);
 
-    var credentials = new SigningCredentials(
-        signingKey,
-        SecurityAlgorithms.HmacSha256);
-
-    var jwt = new JwtSecurityToken(
-        issuer: jwtIssuer,
-        audience: jwtAudience,
-        claims: claims,
-        expires: expiresAt,
-        signingCredentials: credentials);
-
-    var accessToken = new JwtSecurityTokenHandler().WriteToken(jwt);
-
-    return Results.Ok(new
-    {
-        accessToken,
-        tokenType = "Bearer",
-        expiresAt,
-        user = new
+        return Results.Ok(new
         {
-            id = user.Id,
-            fullName = user.FullName,
-            email = user.Email,
-            approvalStatus = user.ApprovalStatus.ToString()
+            accessToken,
+            tokenType = "Bearer",
+            expiresAt,
+            user = new
+            {
+                id = user.Id,
+                fullName = user.FullName,
+                email = user.Email,
+                approvalStatus = user.ApprovalStatus.ToString()
+            }
+        });
+    }
+    catch (Exception exception)
+    {
+        logger.LogError(exception,
+            "Login failed during stage: {LoginStage}", stage);
+
+        try
+        {
+            var logDirectory = Path.Combine(
+                AppContext.BaseDirectory, "logs");
+
+            Directory.CreateDirectory(logDirectory);
+
+            var logFile = Path.Combine(
+                logDirectory, "login-errors.log");
+
+            var logEntry =
+                $"Time: {DateTime.UtcNow:O}{Environment.NewLine}" +
+                $"Stage: {stage}{Environment.NewLine}" +
+                $"Exception: {exception}{Environment.NewLine}" +
+                "----------------------------------------" +
+                Environment.NewLine;
+
+            await File.AppendAllTextAsync(logFile, logEntry);
         }
-    });
+        catch (Exception loggingException)
+        {
+            logger.LogError(loggingException,
+                "Could not write the login error file.");
+        }
+
+        return Results.Problem(
+            title: "Login failed",
+            detail: "An unexpected server error occurred. Please try again later.",
+            statusCode: StatusCodes.Status500InternalServerError);
+    }
 })
 .RequireRateLimiting("login");
 
@@ -1101,10 +1138,10 @@ app.MapPost("/api/admin/first-admin", async (
     var baseUrl = configuration["App:BaseUrl"];
 
     if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) ||
-        baseUri.Scheme != Uri.UriSchemeHttps)
+        baseUri.Scheme != Uri.UriSchemeHttp)
     {
         return Results.Problem(
-            "A valid HTTPS App:BaseUrl must be configured.",
+            "A valid HTTP App:BaseUrl must be configured.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 
