@@ -96,57 +96,178 @@
                                             Padding="14">
 
                                         <Grid ColumnDefinitions="*,*,*"
-                                              ColumnSpacing="12">
+                                              RowDefinitions="Auto,Auto,Auto,Auto"
+                                              ColumnSpacing="12"
+                                              RowSpacing="16">
 
-                                            <StackPanel Spacing="7">
+                                            <StackPanel Grid.Row="0"
+                                                        Grid.Column="0"
+                                                        Spacing="7">
                                                 <TextBlock Text="Caps"
                                                            FontWeight="Bold"
                                                            Foreground="#172B4D"/>
-
                                                 <TextBlock Text="Current Balance"
                                                            FontSize="11"
                                                            Foreground="#778399"/>
-
                                                 <TextBlock Text="{Binding CapsQuantity}"
                                                            FontSize="20"
                                                            FontWeight="Bold"
                                                            Foreground="#172B4D"/>
                                             </StackPanel>
 
-                                            <StackPanel Grid.Column="1"
+                                            <StackPanel Grid.Row="0"
+                                                        Grid.Column="1"
                                                         Spacing="7">
-                                                <TextBlock Text="Bottled Water"
+                                                <TextBlock Text="Full 500ml"
                                                            FontWeight="Bold"
                                                            Foreground="#172B4D"/>
-
                                                 <TextBlock Text="Current Balance"
                                                            FontSize="11"
                                                            Foreground="#778399"/>
-
-                                                <TextBlock Text="{Binding BottledWaterQuantity}"
+                                                <TextBlock Text="{Binding FullBottle500MlQuantity}"
                                                            FontSize="20"
                                                            FontWeight="Bold"
                                                            Foreground="#172B4D"/>
                                             </StackPanel>
 
-                                            <StackPanel Grid.Column="2"
+                                            <StackPanel Grid.Row="0"
+                                                        Grid.Column="2"
                                                         Spacing="7">
-                                                <TextBlock Text="Empty Bottles"
+                                                <TextBlock Text="Empty 500ml"
                                                            FontWeight="Bold"
                                                            Foreground="#172B4D"/>
-
                                                 <TextBlock Text="Current Balance"
                                                            FontSize="11"
                                                            Foreground="#778399"/>
+                                                <TextBlock Text="{Binding EmptyBottle500MlQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
 
-                                                <TextBlock Text="{Binding EmptyBottlesQuantity}"
+                                            <StackPanel Grid.Row="1"
+                                                        Grid.Column="0"
+                                                        Spacing="7">
+                                                <TextBlock Text="Full 1 litre"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding FullBottle1LitreQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="1"
+                                                        Grid.Column="1"
+                                                        Spacing="7">
+                                                <TextBlock Text="Empty 1 litre"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding EmptyBottle1LitreQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="1"
+                                                        Grid.Column="2"
+                                                        Spacing="7">
+                                                <TextBlock Text="Full 5 litres"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding FullBottle5LitresQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="2"
+                                                        Grid.Column="0"
+                                                        Spacing="7">
+                                                <TextBlock Text="Empty 5 litres"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding EmptyBottle5LitresQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="2"
+                                                        Grid.Column="1"
+                                                        Spacing="7">
+                                                <TextBlock Text="Full 10 litres"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding FullBottle10LitresQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="2"
+                                                        Grid.Column="2"
+                                                        Spacing="7">
+                                                <TextBlock Text="Empty 10 litres"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding EmptyBottle10LitresQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="3"
+                                                        Grid.Column="0"
+                                                        Spacing="7">
+                                                <TextBlock Text="Full 20 litres"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding FullBottle20LitresQuantity}"
+                                                           FontSize="20"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Row="3"
+                                                        Grid.Column="1"
+                                                        Spacing="7">
+                                                <TextBlock Text="Empty 20 litres"
+                                                           FontWeight="Bold"
+                                                           Foreground="#172B4D"/>
+                                                <TextBlock Text="Current Balance"
+                                                           FontSize="11"
+                                                           Foreground="#778399"/>
+                                                <TextBlock Text="{Binding EmptyBottle20LitresQuantity}"
                                                            FontSize="20"
                                                            FontWeight="Bold"
                                                            Foreground="#172B4D"/>
                                             </StackPanel>
 
                                         </Grid>
-                                    </Border>
+
+                                        </Border>
 
                                     <TextBlock Grid.Row="2"
                                                Text="Read-only report. Viewing this information does not change shop inventory."

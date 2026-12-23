@@ -89,12 +89,45 @@ public class StoreOperationsDbContext
             .HasPrecision(18, 3);
 
         builder.Entity<DailyShopRecord>()
-            .Property(record => record.BottledWaterQuantity)
+            .Property(record => record.FullBottle500MlQuantity)
             .HasPrecision(18, 3);
 
         builder.Entity<DailyShopRecord>()
-            .Property(record => record.EmptyBottlesQuantity)
+            .Property(record => record.EmptyBottle500MlQuantity)
             .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.FullBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.EmptyBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.FullBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.EmptyBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.FullBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.EmptyBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.FullBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<DailyShopRecord>()
+            .Property(record => record.EmptyBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
 
         builder.Entity<DailyShopRecord>()
             .Property(record => record.ExpenseAmount)
@@ -169,24 +202,92 @@ public class StoreOperationsDbContext
             .HasPrecision(18, 3);
 
         builder.Entity<StockCountRecord>()
-            .Property(record => record.BottledWaterQuantity)
+            .Property(record => record.FullBottle500MlQuantity)
             .HasPrecision(18, 3);
 
         builder.Entity<StockCountRecord>()
-            .Property(record => record.EmptyBottlesQuantity)
+            .Property(record => record.EmptyBottle500MlQuantity)
             .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
+
 
         builder.Entity<StockCountRecord>()
             .Property(record => record.CapsStockOut)
             .HasPrecision(18, 3);
 
         builder.Entity<StockCountRecord>()
-            .Property(record => record.BottledWaterStockOut)
+            .Property(record => record.FullBottle500MlStockOut)
             .HasPrecision(18, 3);
 
         builder.Entity<StockCountRecord>()
-            .Property(record => record.EmptyBottlesStockOut)
+            .Property(record => record.EmptyBottle500MlStockOut)
             .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle1LitreStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle1LitreStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle5LitresStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle5LitresStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle10LitresStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle10LitresStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.FullBottle20LitresStockOut)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockCountRecord>()
+            .Property(record => record.EmptyBottle20LitresStockOut)
+            .HasPrecision(18, 3);
+
+
 
         builder.Entity<StockOutEvent>()
             .HasOne(eventRecord => eventRecord.Shop)
@@ -218,12 +319,46 @@ public class StoreOperationsDbContext
             .HasPrecision(18, 3);
 
         builder.Entity<StockOutEvent>()
-            .Property(eventRecord => eventRecord.BottledWaterQuantity)
+            .Property(eventRecord => eventRecord.FullBottle500MlQuantity)
             .HasPrecision(18, 3);
 
         builder.Entity<StockOutEvent>()
-            .Property(eventRecord => eventRecord.EmptyBottlesQuantity)
+            .Property(eventRecord => eventRecord.EmptyBottle500MlQuantity)
             .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.FullBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.EmptyBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.FullBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.EmptyBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.FullBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.EmptyBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.FullBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockOutEvent>()
+            .Property(eventRecord => eventRecord.EmptyBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
+
 
         builder.Entity<StockReplenishmentRecord>()
             .HasOne(record => record.Shop)
@@ -242,12 +377,46 @@ public class StoreOperationsDbContext
             .HasPrecision(18, 3);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.BottledWaterQuantity)
+            .Property(record => record.FullBottle500MlQuantity)
             .HasPrecision(18, 3);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.EmptyBottlesQuantity)
+            .Property(record => record.EmptyBottle500MlQuantity)
             .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle1LitreQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle5LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle10LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle20LitresQuantity)
+            .HasPrecision(18, 3);
+
+
 
         builder.Entity<StockReplenishmentRecord>()
             .Property(record => record.CapsBuyingPrice)
@@ -258,32 +427,134 @@ public class StoreOperationsDbContext
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.BottledWaterBuyingPrice)
+            .Property(record => record.FullBottle500MlBuyingPrice)
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.BottledWaterSellingPrice)
+            .Property(record => record.EmptyBottle500MlBuyingPrice)
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.EmptyBottlesBuyingPrice)
+            .Property(record => record.FullBottle1LitreBuyingPrice)
             .HasPrecision(18, 2);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.EmptyBottlesSellingPrice)
+            .Property(record => record.EmptyBottle1LitreBuyingPrice)
             .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle5LitresBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle5LitresBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle10LitresBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle10LitresBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle20LitresBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle20LitresBuyingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle500MlSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle500MlSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle1LitreSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle1LitreSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle5LitresSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle5LitresSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle10LitresSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle10LitresSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle20LitresSellingPrice)
+            .HasPrecision(18, 2);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle20LitresSellingPrice)
+            .HasPrecision(18, 2);
+
+
+
+
 
         builder.Entity<StockReplenishmentRecord>()
             .Property(record => record.CapsBatchNumber)
             .HasMaxLength(100);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.BottledWaterBatchNumber)
+            .Property(record => record.FullBottle500MlBatchNumber)
             .HasMaxLength(100);
 
         builder.Entity<StockReplenishmentRecord>()
-            .Property(record => record.EmptyBottlesBatchNumber)
+            .Property(record => record.EmptyBottle500MlBatchNumber)
             .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle1LitreBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle1LitreBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle5LitresBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle5LitresBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle10LitresBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle10LitresBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.FullBottle20LitresBatchNumber)
+            .HasMaxLength(100);
+
+        builder.Entity<StockReplenishmentRecord>()
+            .Property(record => record.EmptyBottle20LitresBatchNumber)
+            .HasMaxLength(100);
+
+
 
         builder.Entity<StockReplenishmentRecord>()
             .HasIndex(record => new { record.ShopId, record.SubmittedAtUtc });

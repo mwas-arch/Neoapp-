@@ -1824,8 +1824,16 @@ app.MapGet("/api/admin/daily-shop-records", async (
                 : employee.FullName,
             record.SubmittedAtUtc,
             record.CapsQuantity,
-            record.BottledWaterQuantity,
-            record.EmptyBottlesQuantity,
+            record.FullBottle500MlQuantity,
+            record.EmptyBottle500MlQuantity,
+            record.FullBottle1LitreQuantity,
+            record.EmptyBottle1LitreQuantity,
+            record.FullBottle5LitresQuantity,
+            record.EmptyBottle5LitresQuantity,
+            record.FullBottle10LitresQuantity,
+            record.EmptyBottle10LitresQuantity,
+            record.FullBottle20LitresQuantity,
+            record.EmptyBottle20LitresQuantity,
             record.ExpenseDescription,
             record.ExpenseAmount,
             record.PaybillSales,
@@ -1864,8 +1872,16 @@ app.MapPost("/api/daily-shop-records", async (
     // Validate submitted values.
     if (request.ShopId == Guid.Empty ||
         request.CapsQuantity < 0 ||
-        request.BottledWaterQuantity < 0 ||
-        request.EmptyBottlesQuantity < 0 ||
+        request.FullBottle500MlQuantity < 0 ||
+        request.EmptyBottle500MlQuantity < 0 ||
+        request.FullBottle1LitreQuantity < 0 ||
+        request.EmptyBottle1LitreQuantity < 0 ||
+        request.FullBottle5LitresQuantity < 0 ||
+        request.EmptyBottle5LitresQuantity < 0 ||
+        request.FullBottle10LitresQuantity < 0 ||
+        request.EmptyBottle10LitresQuantity < 0 ||
+        request.FullBottle20LitresQuantity < 0 ||
+        request.EmptyBottle20LitresQuantity < 0 ||
         request.ExpenseAmount < 0 ||
         request.PaybillSales < 0 ||
         request.CashSales < 0 ||
@@ -1939,8 +1955,16 @@ app.MapPost("/api/daily-shop-records", async (
     Console.WriteLine("=== DAILY SUBMISSION RECEIVED ===");
     Console.WriteLine($"ShopId: {request.ShopId}");
     Console.WriteLine($"CapsQuantity: {request.CapsQuantity}");
-    Console.WriteLine($"BottledWaterQuantity: {request.BottledWaterQuantity}");
-    Console.WriteLine($"EmptyBottlesQuantity: {request.EmptyBottlesQuantity}");
+    Console.WriteLine($"FullBottle500MlQuantity: {request.FullBottle500MlQuantity}");
+    Console.WriteLine($"EmptyBottle500MlQuantity: {request.EmptyBottle500MlQuantity}");
+    Console.WriteLine($"FullBottle1LitreQuantity: {request.FullBottle1LitreQuantity}");
+    Console.WriteLine($"EmptyBottle1LitreQuantity: {request.EmptyBottle1LitreQuantity}");
+    Console.WriteLine($"FullBottle5LitresQuantity: {request.FullBottle5LitresQuantity}");
+    Console.WriteLine($"EmptyBottle5LitresQuantity: {request.EmptyBottle5LitresQuantity}");
+    Console.WriteLine($"FullBottle10LitresQuantity: {request.FullBottle10LitresQuantity}");
+    Console.WriteLine($"EmptyBottle10LitresQuantity: {request.EmptyBottle10LitresQuantity}");
+    Console.WriteLine($"FullBottle20LitresQuantity: {request.FullBottle20LitresQuantity}");
+    Console.WriteLine($"EmptyBottle20LitresQuantity: {request.EmptyBottle20LitresQuantity}");
     Console.WriteLine($"ExpenseDescription: {request.ExpenseDescription}");
     Console.WriteLine($"ExpenseAmount: {request.ExpenseAmount}");
     Console.WriteLine($"PaybillSales: {request.PaybillSales}");
@@ -1951,8 +1975,16 @@ app.MapPost("/api/daily-shop-records", async (
     record.SubmittedAtUtc = submittedAtUtc;
 
     record.CapsQuantity = request.CapsQuantity;
-    record.BottledWaterQuantity = request.BottledWaterQuantity;
-    record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
+    record.FullBottle500MlQuantity = request.FullBottle500MlQuantity;
+    record.EmptyBottle500MlQuantity = request.EmptyBottle500MlQuantity;
+    record.FullBottle1LitreQuantity = request.FullBottle1LitreQuantity;
+    record.EmptyBottle1LitreQuantity = request.EmptyBottle1LitreQuantity;
+    record.FullBottle5LitresQuantity = request.FullBottle5LitresQuantity;
+    record.EmptyBottle5LitresQuantity = request.EmptyBottle5LitresQuantity;
+    record.FullBottle10LitresQuantity = request.FullBottle10LitresQuantity;
+    record.EmptyBottle10LitresQuantity = request.EmptyBottle10LitresQuantity;
+    record.FullBottle20LitresQuantity = request.FullBottle20LitresQuantity;
+    record.EmptyBottle20LitresQuantity = request.EmptyBottle20LitresQuantity;
 
     record.ExpenseDescription =
         request.ExpenseDescription.Trim();
@@ -2289,8 +2321,16 @@ app.MapPost("/api/stock-counts", async (
 
     if (request.ShopId == Guid.Empty ||
         request.CapsQuantity < 0 ||
-        request.BottledWaterQuantity < 0 ||
-        request.EmptyBottlesQuantity < 0)
+        request.FullBottle500MlQuantity < 0 ||
+        request.EmptyBottle500MlQuantity < 0 ||
+        request.FullBottle1LitreQuantity < 0 ||
+        request.EmptyBottle1LitreQuantity < 0 ||
+        request.FullBottle5LitresQuantity < 0 ||
+        request.EmptyBottle5LitresQuantity < 0 ||
+        request.FullBottle10LitresQuantity < 0 ||
+        request.EmptyBottle10LitresQuantity < 0 ||
+        request.FullBottle20LitresQuantity < 0 ||
+        request.EmptyBottle20LitresQuantity < 0)
     {
         return Results.BadRequest(new
         {
@@ -2344,16 +2384,38 @@ app.MapPost("/api/stock-counts", async (
 
     var capsBalance = balances.FirstOrDefault(
         balance => balance.Product == "Caps");
-
-    var bottledWaterBalance = balances.FirstOrDefault(
-        balance => balance.Product == "BottledWater");
-
-    var emptyBottlesBalance = balances.FirstOrDefault(
-        balance => balance.Product == "EmptyBottles");
+    var fullBottle500MlBalance = balances.FirstOrDefault(
+        balance => balance.Product == "FullBottle500Ml");
+    var emptyBottle500MlBalance = balances.FirstOrDefault(
+        balance => balance.Product == "EmptyBottle500Ml");
+    var fullBottle1LitreBalance = balances.FirstOrDefault(
+        balance => balance.Product == "FullBottle1Litre");
+    var emptyBottle1LitreBalance = balances.FirstOrDefault(
+        balance => balance.Product == "EmptyBottle1Litre");
+    var fullBottle5LitresBalance = balances.FirstOrDefault(
+        balance => balance.Product == "FullBottle5Litres");
+    var emptyBottle5LitresBalance = balances.FirstOrDefault(
+        balance => balance.Product == "EmptyBottle5Litres");
+    var fullBottle10LitresBalance = balances.FirstOrDefault(
+        balance => balance.Product == "FullBottle10Litres");
+    var emptyBottle10LitresBalance = balances.FirstOrDefault(
+        balance => balance.Product == "EmptyBottle10Litres");
+    var fullBottle20LitresBalance = balances.FirstOrDefault(
+        balance => balance.Product == "FullBottle20Litres");
+    var emptyBottle20LitresBalance = balances.FirstOrDefault(
+        balance => balance.Product == "EmptyBottle20Litres");
 
     var availableCaps = capsBalance?.Quantity ?? 0m;
-    var availableBottledWater = bottledWaterBalance?.Quantity ?? 0m;
-    var availableEmptyBottles = emptyBottlesBalance?.Quantity ?? 0m;
+    var availableFullBottle500Ml = fullBottle500MlBalance?.Quantity ?? 0m;
+    var availableEmptyBottle500Ml = emptyBottle500MlBalance?.Quantity ?? 0m;
+    var availableFullBottle1Litre = fullBottle1LitreBalance?.Quantity ?? 0m;
+    var availableEmptyBottle1Litre = emptyBottle1LitreBalance?.Quantity ?? 0m;
+    var availableFullBottle5Litres = fullBottle5LitresBalance?.Quantity ?? 0m;
+    var availableEmptyBottle5Litres = emptyBottle5LitresBalance?.Quantity ?? 0m;
+    var availableFullBottle10Litres = fullBottle10LitresBalance?.Quantity ?? 0m;
+    var availableEmptyBottle10Litres = emptyBottle10LitresBalance?.Quantity ?? 0m;
+    var availableFullBottle20Litres = fullBottle20LitresBalance?.Quantity ?? 0m;
+    var availableEmptyBottle20Litres = emptyBottle20LitresBalance?.Quantity ?? 0m;
 
     if (request.CapsQuantity > availableCaps)
     {
@@ -2362,20 +2424,74 @@ app.MapPost("/api/stock-counts", async (
             message = $"Caps physical count ({request.CapsQuantity}) exceeds available stock ({availableCaps}). Please verify the count or record the missing replenishment."
         });
     }
-
-    if (request.BottledWaterQuantity > availableBottledWater)
+    if (request.FullBottle500MlQuantity > availableFullBottle500Ml)
     {
         return Results.BadRequest(new
         {
-            message = $"Bottled Water physical count ({request.BottledWaterQuantity}) exceeds available stock ({availableBottledWater}). Please verify the count or record the missing replenishment."
+            message = $"Full 500ml physical count ({request.FullBottle500MlQuantity}) exceeds available stock ({availableFullBottle500Ml}). Please verify the count or record the missing replenishment."
         });
     }
-
-    if (request.EmptyBottlesQuantity > availableEmptyBottles)
+    if (request.EmptyBottle500MlQuantity > availableEmptyBottle500Ml)
     {
         return Results.BadRequest(new
         {
-            message = $"Empty Bottles physical count ({request.EmptyBottlesQuantity}) exceeds available stock ({availableEmptyBottles}). Please verify the count or record the missing replenishment."
+            message = $"Empty 500ml physical count ({request.EmptyBottle500MlQuantity}) exceeds available stock ({availableEmptyBottle500Ml}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.FullBottle1LitreQuantity > availableFullBottle1Litre)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Full 1 litre physical count ({request.FullBottle1LitreQuantity}) exceeds available stock ({availableFullBottle1Litre}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.EmptyBottle1LitreQuantity > availableEmptyBottle1Litre)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Empty 1 litre physical count ({request.EmptyBottle1LitreQuantity}) exceeds available stock ({availableEmptyBottle1Litre}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.FullBottle5LitresQuantity > availableFullBottle5Litres)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Full 5 litres physical count ({request.FullBottle5LitresQuantity}) exceeds available stock ({availableFullBottle5Litres}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.EmptyBottle5LitresQuantity > availableEmptyBottle5Litres)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Empty 5 litres physical count ({request.EmptyBottle5LitresQuantity}) exceeds available stock ({availableEmptyBottle5Litres}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.FullBottle10LitresQuantity > availableFullBottle10Litres)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Full 10 litres physical count ({request.FullBottle10LitresQuantity}) exceeds available stock ({availableFullBottle10Litres}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.EmptyBottle10LitresQuantity > availableEmptyBottle10Litres)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Empty 10 litres physical count ({request.EmptyBottle10LitresQuantity}) exceeds available stock ({availableEmptyBottle10Litres}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.FullBottle20LitresQuantity > availableFullBottle20Litres)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Full 20 litres physical count ({request.FullBottle20LitresQuantity}) exceeds available stock ({availableFullBottle20Litres}). Please verify the count or record the missing replenishment."
+        });
+    }
+    if (request.EmptyBottle20LitresQuantity > availableEmptyBottle20Litres)
+    {
+        return Results.BadRequest(new
+        {
+            message = $"Empty 20 litres physical count ({request.EmptyBottle20LitresQuantity}) exceeds available stock ({availableEmptyBottle20Litres}). Please verify the count or record the missing replenishment."
         });
     }
 
@@ -2390,43 +2506,92 @@ app.MapPost("/api/stock-counts", async (
         dbContext.StockCountRecords.Add(record);
     }
 
-    // Add the difference from the immediately preceding balance
-    // to the cumulative stock out for this business date.
+    // Accumulate the incremental stock-out for each category.
     record.CapsStockOut += availableCaps - request.CapsQuantity;
-    record.BottledWaterStockOut +=
-        availableBottledWater - request.BottledWaterQuantity;
-    record.EmptyBottlesStockOut +=
-        availableEmptyBottles - request.EmptyBottlesQuantity;
+    record.FullBottle500MlStockOut += availableFullBottle500Ml - request.FullBottle500MlQuantity;
+    record.EmptyBottle500MlStockOut += availableEmptyBottle500Ml - request.EmptyBottle500MlQuantity;
+    record.FullBottle1LitreStockOut += availableFullBottle1Litre - request.FullBottle1LitreQuantity;
+    record.EmptyBottle1LitreStockOut += availableEmptyBottle1Litre - request.EmptyBottle1LitreQuantity;
+    record.FullBottle5LitresStockOut += availableFullBottle5Litres - request.FullBottle5LitresQuantity;
+    record.EmptyBottle5LitresStockOut += availableEmptyBottle5Litres - request.EmptyBottle5LitresQuantity;
+    record.FullBottle10LitresStockOut += availableFullBottle10Litres - request.FullBottle10LitresQuantity;
+    record.EmptyBottle10LitresStockOut += availableEmptyBottle10Litres - request.EmptyBottle10LitresQuantity;
+    record.FullBottle20LitresStockOut += availableFullBottle20Litres - request.FullBottle20LitresQuantity;
+    record.EmptyBottle20LitresStockOut += availableEmptyBottle20Litres - request.EmptyBottle20LitresQuantity;
 
-    // Physical stock counts set existing balances; they never
-    // create inventory balances or establish an opening baseline.
+    // Physical counts update existing balances only.
     if (capsBalance is not null)
     {
         capsBalance.Quantity = request.CapsQuantity;
         capsBalance.UpdatedAtUtc = submittedAtUtc;
     }
-
-    if (bottledWaterBalance is not null)
+    if (fullBottle500MlBalance is not null)
     {
-        bottledWaterBalance.Quantity = request.BottledWaterQuantity;
-        bottledWaterBalance.UpdatedAtUtc = submittedAtUtc;
+        fullBottle500MlBalance.Quantity = request.FullBottle500MlQuantity;
+        fullBottle500MlBalance.UpdatedAtUtc = submittedAtUtc;
     }
-
-    if (emptyBottlesBalance is not null)
+    if (emptyBottle500MlBalance is not null)
     {
-        emptyBottlesBalance.Quantity = request.EmptyBottlesQuantity;
-        emptyBottlesBalance.UpdatedAtUtc = submittedAtUtc;
+        emptyBottle500MlBalance.Quantity = request.EmptyBottle500MlQuantity;
+        emptyBottle500MlBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (fullBottle1LitreBalance is not null)
+    {
+        fullBottle1LitreBalance.Quantity = request.FullBottle1LitreQuantity;
+        fullBottle1LitreBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (emptyBottle1LitreBalance is not null)
+    {
+        emptyBottle1LitreBalance.Quantity = request.EmptyBottle1LitreQuantity;
+        emptyBottle1LitreBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (fullBottle5LitresBalance is not null)
+    {
+        fullBottle5LitresBalance.Quantity = request.FullBottle5LitresQuantity;
+        fullBottle5LitresBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (emptyBottle5LitresBalance is not null)
+    {
+        emptyBottle5LitresBalance.Quantity = request.EmptyBottle5LitresQuantity;
+        emptyBottle5LitresBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (fullBottle10LitresBalance is not null)
+    {
+        fullBottle10LitresBalance.Quantity = request.FullBottle10LitresQuantity;
+        fullBottle10LitresBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (emptyBottle10LitresBalance is not null)
+    {
+        emptyBottle10LitresBalance.Quantity = request.EmptyBottle10LitresQuantity;
+        emptyBottle10LitresBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (fullBottle20LitresBalance is not null)
+    {
+        fullBottle20LitresBalance.Quantity = request.FullBottle20LitresQuantity;
+        fullBottle20LitresBalance.UpdatedAtUtc = submittedAtUtc;
+    }
+    if (emptyBottle20LitresBalance is not null)
+    {
+        emptyBottle20LitresBalance.Quantity = request.EmptyBottle20LitresQuantity;
+        emptyBottle20LitresBalance.UpdatedAtUtc = submittedAtUtc;
     }
 
     record.SubmittedByUserId = userId;
     record.SubmittedAtUtc = submittedAtUtc;
 
     record.CapsQuantity = request.CapsQuantity;
-    record.BottledWaterQuantity = request.BottledWaterQuantity;
-    record.EmptyBottlesQuantity = request.EmptyBottlesQuantity;
+    record.FullBottle500MlQuantity = request.FullBottle500MlQuantity;
+    record.EmptyBottle500MlQuantity = request.EmptyBottle500MlQuantity;
+    record.FullBottle1LitreQuantity = request.FullBottle1LitreQuantity;
+    record.EmptyBottle1LitreQuantity = request.EmptyBottle1LitreQuantity;
+    record.FullBottle5LitresQuantity = request.FullBottle5LitresQuantity;
+    record.EmptyBottle5LitresQuantity = request.EmptyBottle5LitresQuantity;
+    record.FullBottle10LitresQuantity = request.FullBottle10LitresQuantity;
+    record.EmptyBottle10LitresQuantity = request.EmptyBottle10LitresQuantity;
+    record.FullBottle20LitresQuantity = request.FullBottle20LitresQuantity;
+    record.EmptyBottle20LitresQuantity = request.EmptyBottle20LitresQuantity;
 
-    // Preserve the incremental stock-out from this particular submission
-    // for accurate FIFO valuation in the sales report.
+    // Preserve each submission's incremental stock-out for FIFO valuation.
     var stockOutEvent = new StockOutEvent
     {
         ShopId = shop.Id,
@@ -2436,10 +2601,16 @@ app.MapPost("/api/stock-counts", async (
         SubmittedAtUtc = submittedAtUtc,
 
         CapsQuantity = availableCaps - request.CapsQuantity,
-        BottledWaterQuantity =
-            availableBottledWater - request.BottledWaterQuantity,
-        EmptyBottlesQuantity =
-            availableEmptyBottles - request.EmptyBottlesQuantity
+        FullBottle500MlQuantity = availableFullBottle500Ml - request.FullBottle500MlQuantity,
+        EmptyBottle500MlQuantity = availableEmptyBottle500Ml - request.EmptyBottle500MlQuantity,
+        FullBottle1LitreQuantity = availableFullBottle1Litre - request.FullBottle1LitreQuantity,
+        EmptyBottle1LitreQuantity = availableEmptyBottle1Litre - request.EmptyBottle1LitreQuantity,
+        FullBottle5LitresQuantity = availableFullBottle5Litres - request.FullBottle5LitresQuantity,
+        EmptyBottle5LitresQuantity = availableEmptyBottle5Litres - request.EmptyBottle5LitresQuantity,
+        FullBottle10LitresQuantity = availableFullBottle10Litres - request.FullBottle10LitresQuantity,
+        EmptyBottle10LitresQuantity = availableEmptyBottle10Litres - request.EmptyBottle10LitresQuantity,
+        FullBottle20LitresQuantity = availableFullBottle20Litres - request.FullBottle20LitresQuantity,
+        EmptyBottle20LitresQuantity = availableEmptyBottle20Litres - request.EmptyBottle20LitresQuantity
     };
 
     dbContext.StockOutEvents.Add(stockOutEvent);
@@ -2458,11 +2629,27 @@ app.MapPost("/api/stock-counts", async (
         submittedBy = employee.FullName,
         submittedAtUtc = record.SubmittedAtUtc,
         record.CapsQuantity,
-        record.BottledWaterQuantity,
-        record.EmptyBottlesQuantity,
+        record.FullBottle500MlQuantity,
+        record.EmptyBottle500MlQuantity,
+        record.FullBottle1LitreQuantity,
+        record.EmptyBottle1LitreQuantity,
+        record.FullBottle5LitresQuantity,
+        record.EmptyBottle5LitresQuantity,
+        record.FullBottle10LitresQuantity,
+        record.EmptyBottle10LitresQuantity,
+        record.FullBottle20LitresQuantity,
+        record.EmptyBottle20LitresQuantity,
         record.CapsStockOut,
-        record.BottledWaterStockOut,
-        record.EmptyBottlesStockOut,
+        record.FullBottle500MlStockOut,
+        record.EmptyBottle500MlStockOut,
+        record.FullBottle1LitreStockOut,
+        record.EmptyBottle1LitreStockOut,
+        record.FullBottle5LitresStockOut,
+        record.EmptyBottle5LitresStockOut,
+        record.FullBottle10LitresStockOut,
+        record.EmptyBottle10LitresStockOut,
+        record.FullBottle20LitresStockOut,
+        record.EmptyBottle20LitresStockOut,
         isNewRecord
     });
 })
@@ -2601,11 +2788,19 @@ app.MapPost("/api/stock-replenishments", async (
     if (employee is null)
         return Results.Unauthorized();
 
-    // Validate quantities and shop selection.
+    // Validate all 11 category quantities and shop selection.
     if (request.ShopId == Guid.Empty ||
-        request.CapsQuantity < 0 ||
-        request.BottledWaterQuantity < 0 ||
-        request.EmptyBottlesQuantity < 0)
+       request.CapsQuantity < 0 ||
+       request.FullBottle500MlQuantity < 0 ||
+       request.EmptyBottle500MlQuantity < 0 ||
+       request.FullBottle1LitreQuantity < 0 ||
+       request.EmptyBottle1LitreQuantity < 0 ||
+       request.FullBottle5LitresQuantity < 0 ||
+       request.EmptyBottle5LitresQuantity < 0 ||
+       request.FullBottle10LitresQuantity < 0 ||
+       request.EmptyBottle10LitresQuantity < 0 ||
+       request.FullBottle20LitresQuantity < 0 ||
+       request.EmptyBottle20LitresQuantity < 0)
     {
         return Results.BadRequest(new
         {
@@ -2614,9 +2809,18 @@ app.MapPost("/api/stock-replenishments", async (
     }
 
     // At least one product must be received.
-    if (request.CapsQuantity == 0 &&
-        request.BottledWaterQuantity == 0 &&
-        request.EmptyBottlesQuantity == 0)
+    if (
+       request.CapsQuantity == 0 &&
+       request.FullBottle500MlQuantity == 0 &&
+       request.EmptyBottle500MlQuantity == 0 &&
+       request.FullBottle1LitreQuantity == 0 &&
+       request.EmptyBottle1LitreQuantity == 0 &&
+       request.FullBottle5LitresQuantity == 0 &&
+       request.EmptyBottle5LitresQuantity == 0 &&
+       request.FullBottle10LitresQuantity == 0 &&
+       request.EmptyBottle10LitresQuantity == 0 &&
+       request.FullBottle20LitresQuantity == 0 &&
+       request.EmptyBottle20LitresQuantity == 0)
     {
         return Results.BadRequest(new
         {
@@ -2637,8 +2841,8 @@ app.MapPost("/api/stock-replenishments", async (
         });
     }
 
-    // Generate one unique delivery ID and use it to create
-    // traceable batch numbers for each product received.
+    // Generate one unique delivery ID and separate traceable batch
+    // numbers for each category received in this delivery.
     var recordId = Guid.NewGuid();
     var submittedAtUtc = DateTime.UtcNow;
     var batchDate = submittedAtUtc.ToString("yyyyMMdd");
@@ -2654,18 +2858,48 @@ app.MapPost("/api/stock-replenishments", async (
         CapsBatchNumber = request.CapsQuantity > 0
             ? $"CAP-{batchDate}-{recordId:N}"
             : null,
-
-        BottledWaterQuantity = request.BottledWaterQuantity,
-        BottledWaterBatchNumber = request.BottledWaterQuantity > 0
-            ? $"BOT-{batchDate}-{recordId:N}"
+        FullBottle500MlQuantity = request.FullBottle500MlQuantity,
+        FullBottle500MlBatchNumber = request.FullBottle500MlQuantity > 0
+            ? $"F500-{batchDate}-{recordId:N}"
+            : null,
+        EmptyBottle500MlQuantity = request.EmptyBottle500MlQuantity,
+        EmptyBottle500MlBatchNumber = request.EmptyBottle500MlQuantity > 0
+            ? $"E500-{batchDate}-{recordId:N}"
+            : null,
+        FullBottle1LitreQuantity = request.FullBottle1LitreQuantity,
+        FullBottle1LitreBatchNumber = request.FullBottle1LitreQuantity > 0
+            ? $"F1L-{batchDate}-{recordId:N}"
+            : null,
+        EmptyBottle1LitreQuantity = request.EmptyBottle1LitreQuantity,
+        EmptyBottle1LitreBatchNumber = request.EmptyBottle1LitreQuantity > 0
+            ? $"E1L-{batchDate}-{recordId:N}"
+            : null,
+        FullBottle5LitresQuantity = request.FullBottle5LitresQuantity,
+        FullBottle5LitresBatchNumber = request.FullBottle5LitresQuantity > 0
+            ? $"F5L-{batchDate}-{recordId:N}"
+            : null,
+        EmptyBottle5LitresQuantity = request.EmptyBottle5LitresQuantity,
+        EmptyBottle5LitresBatchNumber = request.EmptyBottle5LitresQuantity > 0
+            ? $"E5L-{batchDate}-{recordId:N}"
+            : null,
+        FullBottle10LitresQuantity = request.FullBottle10LitresQuantity,
+        FullBottle10LitresBatchNumber = request.FullBottle10LitresQuantity > 0
+            ? $"F10L-{batchDate}-{recordId:N}"
+            : null,
+        EmptyBottle10LitresQuantity = request.EmptyBottle10LitresQuantity,
+        EmptyBottle10LitresBatchNumber = request.EmptyBottle10LitresQuantity > 0
+            ? $"E10L-{batchDate}-{recordId:N}"
+            : null,
+        FullBottle20LitresQuantity = request.FullBottle20LitresQuantity,
+        FullBottle20LitresBatchNumber = request.FullBottle20LitresQuantity > 0
+            ? $"F20L-{batchDate}-{recordId:N}"
+            : null,
+        EmptyBottle20LitresQuantity = request.EmptyBottle20LitresQuantity,
+        EmptyBottle20LitresBatchNumber = request.EmptyBottle20LitresQuantity > 0
+            ? $"E20L-{batchDate}-{recordId:N}"
             : null,
 
-        EmptyBottlesQuantity = request.EmptyBottlesQuantity,
-        EmptyBottlesBatchNumber = request.EmptyBottlesQuantity > 0
-            ? $"EB-{batchDate}-{recordId:N}"
-            : null
-
-        // Buying prices are intentionally left null.
+        // Buying and selling prices are intentionally left null.
         // The administrator enters them separately.
     };
 
@@ -2696,13 +2930,21 @@ app.MapPost("/api/stock-replenishments", async (
         else
         {
             balance.Quantity += receivedQuantity;
-            balance.UpdatedAtUtc = DateTime.UtcNow;
+            balance.UpdatedAtUtc = submittedAtUtc;
         }
     }
 
     UpdateInventoryBalance("Caps", record.CapsQuantity);
-    UpdateInventoryBalance("BottledWater", record.BottledWaterQuantity);
-    UpdateInventoryBalance("EmptyBottles", record.EmptyBottlesQuantity);
+    UpdateInventoryBalance("FullBottle500Ml", record.FullBottle500MlQuantity);
+    UpdateInventoryBalance("EmptyBottle500Ml", record.EmptyBottle500MlQuantity);
+    UpdateInventoryBalance("FullBottle1Litre", record.FullBottle1LitreQuantity);
+    UpdateInventoryBalance("EmptyBottle1Litre", record.EmptyBottle1LitreQuantity);
+    UpdateInventoryBalance("FullBottle5Litres", record.FullBottle5LitresQuantity);
+    UpdateInventoryBalance("EmptyBottle5Litres", record.EmptyBottle5LitresQuantity);
+    UpdateInventoryBalance("FullBottle10Litres", record.FullBottle10LitresQuantity);
+    UpdateInventoryBalance("EmptyBottle10Litres", record.EmptyBottle10LitresQuantity);
+    UpdateInventoryBalance("FullBottle20Litres", record.FullBottle20LitresQuantity);
+    UpdateInventoryBalance("EmptyBottle20Litres", record.EmptyBottle20LitresQuantity);
 
     // Save the replenishment and its inventory changes together.
     dbContext.StockReplenishmentRecords.Add(record);
@@ -2720,10 +2962,26 @@ app.MapPost("/api/stock-replenishments", async (
 
         capsQuantity = record.CapsQuantity,
         capsBatchNumber = record.CapsBatchNumber,
-        bottledWaterQuantity = record.BottledWaterQuantity,
-        bottledWaterBatchNumber = record.BottledWaterBatchNumber,
-        emptyBottlesQuantity = record.EmptyBottlesQuantity,
-        emptyBottlesBatchNumber = record.EmptyBottlesBatchNumber
+        fullBottle500MlQuantity = record.FullBottle500MlQuantity,
+        fullBottle500MlBatchNumber = record.FullBottle500MlBatchNumber,
+        emptyBottle500MlQuantity = record.EmptyBottle500MlQuantity,
+        emptyBottle500MlBatchNumber = record.EmptyBottle500MlBatchNumber,
+        fullBottle1LitreQuantity = record.FullBottle1LitreQuantity,
+        fullBottle1LitreBatchNumber = record.FullBottle1LitreBatchNumber,
+        emptyBottle1LitreQuantity = record.EmptyBottle1LitreQuantity,
+        emptyBottle1LitreBatchNumber = record.EmptyBottle1LitreBatchNumber,
+        fullBottle5LitresQuantity = record.FullBottle5LitresQuantity,
+        fullBottle5LitresBatchNumber = record.FullBottle5LitresBatchNumber,
+        emptyBottle5LitresQuantity = record.EmptyBottle5LitresQuantity,
+        emptyBottle5LitresBatchNumber = record.EmptyBottle5LitresBatchNumber,
+        fullBottle10LitresQuantity = record.FullBottle10LitresQuantity,
+        fullBottle10LitresBatchNumber = record.FullBottle10LitresBatchNumber,
+        emptyBottle10LitresQuantity = record.EmptyBottle10LitresQuantity,
+        emptyBottle10LitresBatchNumber = record.EmptyBottle10LitresBatchNumber,
+        fullBottle20LitresQuantity = record.FullBottle20LitresQuantity,
+        fullBottle20LitresBatchNumber = record.FullBottle20LitresBatchNumber,
+        emptyBottle20LitresQuantity = record.EmptyBottle20LitresQuantity,
+        emptyBottle20LitresBatchNumber = record.EmptyBottle20LitresBatchNumber
     });
 })
 .RequireAuthorization();
@@ -2752,19 +3010,32 @@ app.MapGet("/api/admin/stock-counts", async (
 
                 capsQuantity = record.CapsQuantity,
                 capsStockOut = record.CapsStockOut,
-
-                bottledWaterQuantity = record.BottledWaterQuantity,
-                bottledWaterStockOut = record.BottledWaterStockOut,
-
-                emptyBottlesQuantity = record.EmptyBottlesQuantity,
-                emptyBottlesStockOut = record.EmptyBottlesStockOut
+                fullBottle500MlQuantity = record.FullBottle500MlQuantity,
+                fullBottle500MlStockOut = record.FullBottle500MlStockOut,
+                emptyBottle500MlQuantity = record.EmptyBottle500MlQuantity,
+                emptyBottle500MlStockOut = record.EmptyBottle500MlStockOut,
+                fullBottle1LitreQuantity = record.FullBottle1LitreQuantity,
+                fullBottle1LitreStockOut = record.FullBottle1LitreStockOut,
+                emptyBottle1LitreQuantity = record.EmptyBottle1LitreQuantity,
+                emptyBottle1LitreStockOut = record.EmptyBottle1LitreStockOut,
+                fullBottle5LitresQuantity = record.FullBottle5LitresQuantity,
+                fullBottle5LitresStockOut = record.FullBottle5LitresStockOut,
+                emptyBottle5LitresQuantity = record.EmptyBottle5LitresQuantity,
+                emptyBottle5LitresStockOut = record.EmptyBottle5LitresStockOut,
+                fullBottle10LitresQuantity = record.FullBottle10LitresQuantity,
+                fullBottle10LitresStockOut = record.FullBottle10LitresStockOut,
+                emptyBottle10LitresQuantity = record.EmptyBottle10LitresQuantity,
+                emptyBottle10LitresStockOut = record.EmptyBottle10LitresStockOut,
+                fullBottle20LitresQuantity = record.FullBottle20LitresQuantity,
+                fullBottle20LitresStockOut = record.FullBottle20LitresStockOut,
+                emptyBottle20LitresQuantity = record.EmptyBottle20LitresQuantity,
+                emptyBottle20LitresStockOut = record.EmptyBottle20LitresStockOut
             })
         .ToListAsync();
 
     return Results.Ok(records);
 })
 .RequireAuthorization("AdminOnly");
-
 
 
 // GET: Read-only current inventory summary for all shops (Admin only).
@@ -2794,12 +3065,26 @@ app.MapGet("/api/admin/reports/shop-inventory-summary", async (
 
         var caps = shopBalances
             .FirstOrDefault(balance => balance.Product == "Caps")?.Quantity ?? 0m;
-
-        var bottledWater = shopBalances
-            .FirstOrDefault(balance => balance.Product == "BottledWater")?.Quantity ?? 0m;
-
-        var emptyBottles = shopBalances
-            .FirstOrDefault(balance => balance.Product == "EmptyBottles")?.Quantity ?? 0m;
+        var fullBottle500Ml = shopBalances
+            .FirstOrDefault(balance => balance.Product == "FullBottle500Ml")?.Quantity ?? 0m;
+        var emptyBottle500Ml = shopBalances
+            .FirstOrDefault(balance => balance.Product == "EmptyBottle500Ml")?.Quantity ?? 0m;
+        var fullBottle1Litre = shopBalances
+            .FirstOrDefault(balance => balance.Product == "FullBottle1Litre")?.Quantity ?? 0m;
+        var emptyBottle1Litre = shopBalances
+            .FirstOrDefault(balance => balance.Product == "EmptyBottle1Litre")?.Quantity ?? 0m;
+        var fullBottle5Litres = shopBalances
+            .FirstOrDefault(balance => balance.Product == "FullBottle5Litres")?.Quantity ?? 0m;
+        var emptyBottle5Litres = shopBalances
+            .FirstOrDefault(balance => balance.Product == "EmptyBottle5Litres")?.Quantity ?? 0m;
+        var fullBottle10Litres = shopBalances
+            .FirstOrDefault(balance => balance.Product == "FullBottle10Litres")?.Quantity ?? 0m;
+        var emptyBottle10Litres = shopBalances
+            .FirstOrDefault(balance => balance.Product == "EmptyBottle10Litres")?.Quantity ?? 0m;
+        var fullBottle20Litres = shopBalances
+            .FirstOrDefault(balance => balance.Product == "FullBottle20Litres")?.Quantity ?? 0m;
+        var emptyBottle20Litres = shopBalances
+            .FirstOrDefault(balance => balance.Product == "EmptyBottle20Litres")?.Quantity ?? 0m;
 
         return new
         {
@@ -2807,9 +3092,17 @@ app.MapGet("/api/admin/reports/shop-inventory-summary", async (
             shop.shopName,
             shop.isActive,
             capsQuantity = caps,
-            bottledWaterQuantity = bottledWater,
-            emptyBottlesQuantity = emptyBottles,
-            totalUnits = caps + bottledWater + emptyBottles
+            fullBottle500MlQuantity = fullBottle500Ml,
+            emptyBottle500MlQuantity = emptyBottle500Ml,
+            fullBottle1LitreQuantity = fullBottle1Litre,
+            emptyBottle1LitreQuantity = emptyBottle1Litre,
+            fullBottle5LitresQuantity = fullBottle5Litres,
+            emptyBottle5LitresQuantity = emptyBottle5Litres,
+            fullBottle10LitresQuantity = fullBottle10Litres,
+            emptyBottle10LitresQuantity = emptyBottle10Litres,
+            fullBottle20LitresQuantity = fullBottle20Litres,
+            emptyBottle20LitresQuantity = emptyBottle20Litres,
+            totalUnits = caps  + fullBottle500Ml  + emptyBottle500Ml  + fullBottle1Litre  + emptyBottle1Litre  + fullBottle5Litres  + emptyBottle5Litres  + fullBottle10Litres  + emptyBottle10Litres  + fullBottle20Litres  + emptyBottle20Litres
         };
     }).ToList();
 
@@ -2975,25 +3268,75 @@ app.MapGet("/api/admin/reports/stock-movement",
             var capsReceived = GetReceived(r => r.CapsQuantity);
             var capsStockOut = GetStockOut(r => r.CapsStockOut);
 
-            var bottledWaterOpening = GetOpeningStock(
-                r => r.BottledWaterQuantity,
-                r => r.BottledWaterStockOut);
+            var fullBottle500MlOpening = GetOpeningStock(
+                r => r.FullBottle500MlQuantity,
+                r => r.FullBottle500MlStockOut);
 
-            var bottledWaterReceived = GetReceived(
-                r => r.BottledWaterQuantity);
+            var fullBottle500MlReceived = GetReceived(r => r.FullBottle500MlQuantity);
+            var fullBottle500MlStockOut = GetStockOut(r => r.FullBottle500MlStockOut);
 
-            var bottledWaterStockOut = GetStockOut(
-                r => r.BottledWaterStockOut);
+            var emptyBottle500MlOpening = GetOpeningStock(
+                r => r.EmptyBottle500MlQuantity,
+                r => r.EmptyBottle500MlStockOut);
 
-            var emptyBottlesOpening = GetOpeningStock(
-                r => r.EmptyBottlesQuantity,
-                r => r.EmptyBottlesStockOut);
+            var emptyBottle500MlReceived = GetReceived(r => r.EmptyBottle500MlQuantity);
+            var emptyBottle500MlStockOut = GetStockOut(r => r.EmptyBottle500MlStockOut);
 
-            var emptyBottlesReceived = GetReceived(
-                r => r.EmptyBottlesQuantity);
+            var fullBottle1LitreOpening = GetOpeningStock(
+                r => r.FullBottle1LitreQuantity,
+                r => r.FullBottle1LitreStockOut);
 
-            var emptyBottlesStockOut = GetStockOut(
-                r => r.EmptyBottlesStockOut);
+            var fullBottle1LitreReceived = GetReceived(r => r.FullBottle1LitreQuantity);
+            var fullBottle1LitreStockOut = GetStockOut(r => r.FullBottle1LitreStockOut);
+
+            var emptyBottle1LitreOpening = GetOpeningStock(
+                r => r.EmptyBottle1LitreQuantity,
+                r => r.EmptyBottle1LitreStockOut);
+
+            var emptyBottle1LitreReceived = GetReceived(r => r.EmptyBottle1LitreQuantity);
+            var emptyBottle1LitreStockOut = GetStockOut(r => r.EmptyBottle1LitreStockOut);
+
+            var fullBottle5LitresOpening = GetOpeningStock(
+                r => r.FullBottle5LitresQuantity,
+                r => r.FullBottle5LitresStockOut);
+
+            var fullBottle5LitresReceived = GetReceived(r => r.FullBottle5LitresQuantity);
+            var fullBottle5LitresStockOut = GetStockOut(r => r.FullBottle5LitresStockOut);
+
+            var emptyBottle5LitresOpening = GetOpeningStock(
+                r => r.EmptyBottle5LitresQuantity,
+                r => r.EmptyBottle5LitresStockOut);
+
+            var emptyBottle5LitresReceived = GetReceived(r => r.EmptyBottle5LitresQuantity);
+            var emptyBottle5LitresStockOut = GetStockOut(r => r.EmptyBottle5LitresStockOut);
+
+            var fullBottle10LitresOpening = GetOpeningStock(
+                r => r.FullBottle10LitresQuantity,
+                r => r.FullBottle10LitresStockOut);
+
+            var fullBottle10LitresReceived = GetReceived(r => r.FullBottle10LitresQuantity);
+            var fullBottle10LitresStockOut = GetStockOut(r => r.FullBottle10LitresStockOut);
+
+            var emptyBottle10LitresOpening = GetOpeningStock(
+                r => r.EmptyBottle10LitresQuantity,
+                r => r.EmptyBottle10LitresStockOut);
+
+            var emptyBottle10LitresReceived = GetReceived(r => r.EmptyBottle10LitresQuantity);
+            var emptyBottle10LitresStockOut = GetStockOut(r => r.EmptyBottle10LitresStockOut);
+
+            var fullBottle20LitresOpening = GetOpeningStock(
+                r => r.FullBottle20LitresQuantity,
+                r => r.FullBottle20LitresStockOut);
+
+            var fullBottle20LitresReceived = GetReceived(r => r.FullBottle20LitresQuantity);
+            var fullBottle20LitresStockOut = GetStockOut(r => r.FullBottle20LitresStockOut);
+
+            var emptyBottle20LitresOpening = GetOpeningStock(
+                r => r.EmptyBottle20LitresQuantity,
+                r => r.EmptyBottle20LitresStockOut);
+
+            var emptyBottle20LitresReceived = GetReceived(r => r.EmptyBottle20LitresQuantity);
+            var emptyBottle20LitresStockOut = GetStockOut(r => r.EmptyBottle20LitresStockOut);
 
             return new
             {
@@ -3005,19 +3348,68 @@ app.MapGet("/api/admin/reports/stock-movement",
                 capsOpeningStock = capsOpening,
                 capsReceived,
                 capsStockOut,
-                capsClosingStock = capsOpening + capsReceived - capsStockOut,
+                capsClosingStock =
+                    capsOpening + capsReceived - capsStockOut,
 
-                bottledWaterOpeningStock = bottledWaterOpening,
-                bottledWaterReceived,
-                bottledWaterStockOut,
-                bottledWaterClosingStock =
-                    bottledWaterOpening + bottledWaterReceived - bottledWaterStockOut,
+                fullBottle500MlOpeningStock = fullBottle500MlOpening,
+                fullBottle500MlReceived,
+                fullBottle500MlStockOut,
+                fullBottle500MlClosingStock =
+                    fullBottle500MlOpening + fullBottle500MlReceived - fullBottle500MlStockOut,
 
-                emptyBottlesOpeningStock = emptyBottlesOpening,
-                emptyBottlesReceived,
-                emptyBottlesStockOut,
-                emptyBottlesClosingStock =
-                    emptyBottlesOpening + emptyBottlesReceived - emptyBottlesStockOut
+                emptyBottle500MlOpeningStock = emptyBottle500MlOpening,
+                emptyBottle500MlReceived,
+                emptyBottle500MlStockOut,
+                emptyBottle500MlClosingStock =
+                    emptyBottle500MlOpening + emptyBottle500MlReceived - emptyBottle500MlStockOut,
+
+                fullBottle1LitreOpeningStock = fullBottle1LitreOpening,
+                fullBottle1LitreReceived,
+                fullBottle1LitreStockOut,
+                fullBottle1LitreClosingStock =
+                    fullBottle1LitreOpening + fullBottle1LitreReceived - fullBottle1LitreStockOut,
+
+                emptyBottle1LitreOpeningStock = emptyBottle1LitreOpening,
+                emptyBottle1LitreReceived,
+                emptyBottle1LitreStockOut,
+                emptyBottle1LitreClosingStock =
+                    emptyBottle1LitreOpening + emptyBottle1LitreReceived - emptyBottle1LitreStockOut,
+
+                fullBottle5LitresOpeningStock = fullBottle5LitresOpening,
+                fullBottle5LitresReceived,
+                fullBottle5LitresStockOut,
+                fullBottle5LitresClosingStock =
+                    fullBottle5LitresOpening + fullBottle5LitresReceived - fullBottle5LitresStockOut,
+
+                emptyBottle5LitresOpeningStock = emptyBottle5LitresOpening,
+                emptyBottle5LitresReceived,
+                emptyBottle5LitresStockOut,
+                emptyBottle5LitresClosingStock =
+                    emptyBottle5LitresOpening + emptyBottle5LitresReceived - emptyBottle5LitresStockOut,
+
+                fullBottle10LitresOpeningStock = fullBottle10LitresOpening,
+                fullBottle10LitresReceived,
+                fullBottle10LitresStockOut,
+                fullBottle10LitresClosingStock =
+                    fullBottle10LitresOpening + fullBottle10LitresReceived - fullBottle10LitresStockOut,
+
+                emptyBottle10LitresOpeningStock = emptyBottle10LitresOpening,
+                emptyBottle10LitresReceived,
+                emptyBottle10LitresStockOut,
+                emptyBottle10LitresClosingStock =
+                    emptyBottle10LitresOpening + emptyBottle10LitresReceived - emptyBottle10LitresStockOut,
+
+                fullBottle20LitresOpeningStock = fullBottle20LitresOpening,
+                fullBottle20LitresReceived,
+                fullBottle20LitresStockOut,
+                fullBottle20LitresClosingStock =
+                    fullBottle20LitresOpening + fullBottle20LitresReceived - fullBottle20LitresStockOut,
+
+                emptyBottle20LitresOpeningStock = emptyBottle20LitresOpening,
+                emptyBottle20LitresReceived,
+                emptyBottle20LitresStockOut,
+                emptyBottle20LitresClosingStock =
+                    emptyBottle20LitresOpening + emptyBottle20LitresReceived - emptyBottle20LitresStockOut
             };
         }).ToList();
 
@@ -3029,37 +3421,65 @@ app.MapGet("/api/admin/reports/stock-movement",
 app.MapGet("/api/admin/stock-replenishments", async (
     StoreOperationsDbContext dbContext) =>
 {
-    var records =
-        await (
-            from record in dbContext.StockReplenishmentRecords.AsNoTracking()
-            join shop in dbContext.Shops.AsNoTracking()
-                on record.ShopId equals shop.Id
-            join employee in dbContext.Users.AsNoTracking()
-                on record.SubmittedByUserId equals employee.Id
-            orderby record.SubmittedAtUtc descending
-            select new
-            {
-                id = record.Id,
-                shopId = record.ShopId,
-                shopName = shop.Name,
-                submittedBy = employee.FullName,
-                submittedAtUtc = record.SubmittedAtUtc,
-
-                capsQuantity = record.CapsQuantity,
-                capsBatchNumber = record.CapsBatchNumber,
-                capsBuyingPrice = record.CapsBuyingPrice,
-                capsSellingPrice = record.CapsSellingPrice,
-
-                bottledWaterQuantity = record.BottledWaterQuantity,
-                bottledWaterBatchNumber = record.BottledWaterBatchNumber,
-                bottledWaterBuyingPrice = record.BottledWaterBuyingPrice,
-                bottledWaterSellingPrice = record.BottledWaterSellingPrice,
-
-                emptyBottlesQuantity = record.EmptyBottlesQuantity,
-                emptyBottlesBatchNumber = record.EmptyBottlesBatchNumber,
-                emptyBottlesBuyingPrice = record.EmptyBottlesBuyingPrice,
-                emptyBottlesSellingPrice = record.EmptyBottlesSellingPrice
-            })
+    var records = await (
+        from record in dbContext.StockReplenishmentRecords.AsNoTracking()
+        join shop in dbContext.Shops.AsNoTracking()
+            on record.ShopId equals shop.Id
+        join employee in dbContext.Users.AsNoTracking()
+            on record.SubmittedByUserId equals employee.Id
+        orderby record.SubmittedAtUtc descending
+        select new
+        {
+            id = record.Id,
+            shopId = record.ShopId,
+            shopName = shop.Name,
+            submittedBy = employee.FullName,
+            submittedAtUtc = record.SubmittedAtUtc,
+            capsQuantity = record.CapsQuantity,
+            capsBatchNumber = record.CapsBatchNumber,
+            capsBuyingPrice = record.CapsBuyingPrice,
+            capsSellingPrice = record.CapsSellingPrice,
+            fullBottle500MlQuantity = record.FullBottle500MlQuantity,
+            fullBottle500MlBatchNumber = record.FullBottle500MlBatchNumber,
+            fullBottle500MlBuyingPrice = record.FullBottle500MlBuyingPrice,
+            fullBottle500MlSellingPrice = record.FullBottle500MlSellingPrice,
+            emptyBottle500MlQuantity = record.EmptyBottle500MlQuantity,
+            emptyBottle500MlBatchNumber = record.EmptyBottle500MlBatchNumber,
+            emptyBottle500MlBuyingPrice = record.EmptyBottle500MlBuyingPrice,
+            emptyBottle500MlSellingPrice = record.EmptyBottle500MlSellingPrice,
+            fullBottle1LitreQuantity = record.FullBottle1LitreQuantity,
+            fullBottle1LitreBatchNumber = record.FullBottle1LitreBatchNumber,
+            fullBottle1LitreBuyingPrice = record.FullBottle1LitreBuyingPrice,
+            fullBottle1LitreSellingPrice = record.FullBottle1LitreSellingPrice,
+            emptyBottle1LitreQuantity = record.EmptyBottle1LitreQuantity,
+            emptyBottle1LitreBatchNumber = record.EmptyBottle1LitreBatchNumber,
+            emptyBottle1LitreBuyingPrice = record.EmptyBottle1LitreBuyingPrice,
+            emptyBottle1LitreSellingPrice = record.EmptyBottle1LitreSellingPrice,
+            fullBottle5LitresQuantity = record.FullBottle5LitresQuantity,
+            fullBottle5LitresBatchNumber = record.FullBottle5LitresBatchNumber,
+            fullBottle5LitresBuyingPrice = record.FullBottle5LitresBuyingPrice,
+            fullBottle5LitresSellingPrice = record.FullBottle5LitresSellingPrice,
+            emptyBottle5LitresQuantity = record.EmptyBottle5LitresQuantity,
+            emptyBottle5LitresBatchNumber = record.EmptyBottle5LitresBatchNumber,
+            emptyBottle5LitresBuyingPrice = record.EmptyBottle5LitresBuyingPrice,
+            emptyBottle5LitresSellingPrice = record.EmptyBottle5LitresSellingPrice,
+            fullBottle10LitresQuantity = record.FullBottle10LitresQuantity,
+            fullBottle10LitresBatchNumber = record.FullBottle10LitresBatchNumber,
+            fullBottle10LitresBuyingPrice = record.FullBottle10LitresBuyingPrice,
+            fullBottle10LitresSellingPrice = record.FullBottle10LitresSellingPrice,
+            emptyBottle10LitresQuantity = record.EmptyBottle10LitresQuantity,
+            emptyBottle10LitresBatchNumber = record.EmptyBottle10LitresBatchNumber,
+            emptyBottle10LitresBuyingPrice = record.EmptyBottle10LitresBuyingPrice,
+            emptyBottle10LitresSellingPrice = record.EmptyBottle10LitresSellingPrice,
+            fullBottle20LitresQuantity = record.FullBottle20LitresQuantity,
+            fullBottle20LitresBatchNumber = record.FullBottle20LitresBatchNumber,
+            fullBottle20LitresBuyingPrice = record.FullBottle20LitresBuyingPrice,
+            fullBottle20LitresSellingPrice = record.FullBottle20LitresSellingPrice,
+            emptyBottle20LitresQuantity = record.EmptyBottle20LitresQuantity,
+            emptyBottle20LitresBatchNumber = record.EmptyBottle20LitresBatchNumber,
+            emptyBottle20LitresBuyingPrice = record.EmptyBottle20LitresBuyingPrice,
+            emptyBottle20LitresSellingPrice = record.EmptyBottle20LitresSellingPrice
+        })
         .ToListAsync();
 
     return Results.Ok(records);
@@ -3072,13 +3492,20 @@ app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
     UpdateStockReplenishmentPricesRequest request,
     StoreOperationsDbContext dbContext) =>
 {
-    // Each product must have both prices supplied together.
-    if ((request.CapsBuyingPrice is null) !=
-            (request.CapsSellingPrice is null) ||
-        (request.BottledWaterBuyingPrice is null) !=
-            (request.BottledWaterSellingPrice is null) ||
-        (request.EmptyBottlesBuyingPrice is null) !=
-            (request.EmptyBottlesSellingPrice is null))
+    // Each category must have both prices supplied together.
+    if (
+    (request.CapsBuyingPrice is null) != (request.CapsSellingPrice is null) ||
+    (request.FullBottle500MlBuyingPrice is null) != (request.FullBottle500MlSellingPrice is null) ||
+    (request.EmptyBottle500MlBuyingPrice is null) != (request.EmptyBottle500MlSellingPrice is null) ||
+    (request.FullBottle1LitreBuyingPrice is null) != (request.FullBottle1LitreSellingPrice is null) ||
+    (request.EmptyBottle1LitreBuyingPrice is null) != (request.EmptyBottle1LitreSellingPrice is null) ||
+    (request.FullBottle5LitresBuyingPrice is null) != (request.FullBottle5LitresSellingPrice is null) ||
+    (request.EmptyBottle5LitresBuyingPrice is null) != (request.EmptyBottle5LitresSellingPrice is null) ||
+    (request.FullBottle10LitresBuyingPrice is null) != (request.FullBottle10LitresSellingPrice is null) ||
+    (request.EmptyBottle10LitresBuyingPrice is null) != (request.EmptyBottle10LitresSellingPrice is null) ||
+    (request.FullBottle20LitresBuyingPrice is null) != (request.FullBottle20LitresSellingPrice is null) ||
+    (request.EmptyBottle20LitresBuyingPrice is null) != (request.EmptyBottle20LitresSellingPrice is null)
+    )
     {
         return Results.BadRequest(new
         {
@@ -3087,10 +3514,31 @@ app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
     }
 
     var hasCapsPrices = request.CapsBuyingPrice.HasValue;
-    var hasBottledWaterPrices = request.BottledWaterBuyingPrice.HasValue;
-    var hasEmptyBottlesPrices = request.EmptyBottlesBuyingPrice.HasValue;
+    var hasFullBottle500MlPrices = request.FullBottle500MlBuyingPrice.HasValue;
+    var hasEmptyBottle500MlPrices = request.EmptyBottle500MlBuyingPrice.HasValue;
+    var hasFullBottle1LitrePrices = request.FullBottle1LitreBuyingPrice.HasValue;
+    var hasEmptyBottle1LitrePrices = request.EmptyBottle1LitreBuyingPrice.HasValue;
+    var hasFullBottle5LitresPrices = request.FullBottle5LitresBuyingPrice.HasValue;
+    var hasEmptyBottle5LitresPrices = request.EmptyBottle5LitresBuyingPrice.HasValue;
+    var hasFullBottle10LitresPrices = request.FullBottle10LitresBuyingPrice.HasValue;
+    var hasEmptyBottle10LitresPrices = request.EmptyBottle10LitresBuyingPrice.HasValue;
+    var hasFullBottle20LitresPrices = request.FullBottle20LitresBuyingPrice.HasValue;
+    var hasEmptyBottle20LitresPrices = request.EmptyBottle20LitresBuyingPrice.HasValue;
 
-    if (!hasCapsPrices && !hasBottledWaterPrices && !hasEmptyBottlesPrices)
+    var hasAnyPrices =
+        hasCapsPrices ||
+        hasFullBottle500MlPrices ||
+        hasEmptyBottle500MlPrices ||
+        hasFullBottle1LitrePrices ||
+        hasEmptyBottle1LitrePrices ||
+        hasFullBottle5LitresPrices ||
+        hasEmptyBottle5LitresPrices ||
+        hasFullBottle10LitresPrices ||
+        hasEmptyBottle10LitresPrices ||
+        hasFullBottle20LitresPrices ||
+        hasEmptyBottle20LitresPrices;
+
+    if (!hasAnyPrices)
     {
         return Results.BadRequest(new
         {
@@ -3098,17 +3546,33 @@ app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
         });
     }
 
-    var prices = new[]
+    var prices = new decimal?[]
     {
         request.CapsBuyingPrice,
         request.CapsSellingPrice,
-        request.BottledWaterBuyingPrice,
-        request.BottledWaterSellingPrice,
-        request.EmptyBottlesBuyingPrice,
-        request.EmptyBottlesSellingPrice
+        request.FullBottle500MlBuyingPrice,
+        request.FullBottle500MlSellingPrice,
+        request.EmptyBottle500MlBuyingPrice,
+        request.EmptyBottle500MlSellingPrice,
+        request.FullBottle1LitreBuyingPrice,
+        request.FullBottle1LitreSellingPrice,
+        request.EmptyBottle1LitreBuyingPrice,
+        request.EmptyBottle1LitreSellingPrice,
+        request.FullBottle5LitresBuyingPrice,
+        request.FullBottle5LitresSellingPrice,
+        request.EmptyBottle5LitresBuyingPrice,
+        request.EmptyBottle5LitresSellingPrice,
+        request.FullBottle10LitresBuyingPrice,
+        request.FullBottle10LitresSellingPrice,
+        request.EmptyBottle10LitresBuyingPrice,
+        request.EmptyBottle10LitresSellingPrice,
+        request.FullBottle20LitresBuyingPrice,
+        request.FullBottle20LitresSellingPrice,
+        request.EmptyBottle20LitresBuyingPrice,
+        request.EmptyBottle20LitresSellingPrice
     };
 
-    if (prices.Any(price => price < 0))
+    if (prices.Any(price => price.HasValue && price.Value < 0))
     {
         return Results.BadRequest(new
         {
@@ -3131,43 +3595,155 @@ app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
     {
         return Results.BadRequest(new
         {
-            message = "Caps were not received in this replenishment."
+            message = "Caps was not received in this replenishment."
         });
     }
 
-    if (hasBottledWaterPrices && record.BottledWaterQuantity <= 0)
+    if (hasFullBottle500MlPrices && record.FullBottle500MlQuantity <= 0)
     {
         return Results.BadRequest(new
         {
-            message = "Bottled Water was not received in this replenishment."
+            message = "Full 500ml was not received in this replenishment."
         });
     }
 
-    if (hasEmptyBottlesPrices && record.EmptyBottlesQuantity <= 0)
+    if (hasEmptyBottle500MlPrices && record.EmptyBottle500MlQuantity <= 0)
     {
         return Results.BadRequest(new
         {
-            message = "Empty Bottles were not received in this replenishment."
+            message = "Empty 500ml was not received in this replenishment."
         });
     }
 
-    // Update price fields only. Stock quantities and batch numbers are untouched.
+    if (hasFullBottle1LitrePrices && record.FullBottle1LitreQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Full 1 litre was not received in this replenishment."
+        });
+    }
+
+    if (hasEmptyBottle1LitrePrices && record.EmptyBottle1LitreQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Empty 1 litre was not received in this replenishment."
+        });
+    }
+
+    if (hasFullBottle5LitresPrices && record.FullBottle5LitresQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Full 5 litres was not received in this replenishment."
+        });
+    }
+
+    if (hasEmptyBottle5LitresPrices && record.EmptyBottle5LitresQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Empty 5 litres was not received in this replenishment."
+        });
+    }
+
+    if (hasFullBottle10LitresPrices && record.FullBottle10LitresQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Full 10 litres was not received in this replenishment."
+        });
+    }
+
+    if (hasEmptyBottle10LitresPrices && record.EmptyBottle10LitresQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Empty 10 litres was not received in this replenishment."
+        });
+    }
+
+    if (hasFullBottle20LitresPrices && record.FullBottle20LitresQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Full 20 litres was not received in this replenishment."
+        });
+    }
+
+    if (hasEmptyBottle20LitresPrices && record.EmptyBottle20LitresQuantity <= 0)
+    {
+        return Results.BadRequest(new
+        {
+            message = "Empty 20 litres was not received in this replenishment."
+        });
+    }
+
+    // Update prices only. Quantities and batch numbers remain unchanged.
     if (hasCapsPrices)
     {
         record.CapsBuyingPrice = request.CapsBuyingPrice;
         record.CapsSellingPrice = request.CapsSellingPrice;
     }
 
-    if (hasBottledWaterPrices)
+    if (hasFullBottle500MlPrices)
     {
-        record.BottledWaterBuyingPrice = request.BottledWaterBuyingPrice;
-        record.BottledWaterSellingPrice = request.BottledWaterSellingPrice;
+        record.FullBottle500MlBuyingPrice = request.FullBottle500MlBuyingPrice;
+        record.FullBottle500MlSellingPrice = request.FullBottle500MlSellingPrice;
     }
 
-    if (hasEmptyBottlesPrices)
+    if (hasEmptyBottle500MlPrices)
     {
-        record.EmptyBottlesBuyingPrice = request.EmptyBottlesBuyingPrice;
-        record.EmptyBottlesSellingPrice = request.EmptyBottlesSellingPrice;
+        record.EmptyBottle500MlBuyingPrice = request.EmptyBottle500MlBuyingPrice;
+        record.EmptyBottle500MlSellingPrice = request.EmptyBottle500MlSellingPrice;
+    }
+
+    if (hasFullBottle1LitrePrices)
+    {
+        record.FullBottle1LitreBuyingPrice = request.FullBottle1LitreBuyingPrice;
+        record.FullBottle1LitreSellingPrice = request.FullBottle1LitreSellingPrice;
+    }
+
+    if (hasEmptyBottle1LitrePrices)
+    {
+        record.EmptyBottle1LitreBuyingPrice = request.EmptyBottle1LitreBuyingPrice;
+        record.EmptyBottle1LitreSellingPrice = request.EmptyBottle1LitreSellingPrice;
+    }
+
+    if (hasFullBottle5LitresPrices)
+    {
+        record.FullBottle5LitresBuyingPrice = request.FullBottle5LitresBuyingPrice;
+        record.FullBottle5LitresSellingPrice = request.FullBottle5LitresSellingPrice;
+    }
+
+    if (hasEmptyBottle5LitresPrices)
+    {
+        record.EmptyBottle5LitresBuyingPrice = request.EmptyBottle5LitresBuyingPrice;
+        record.EmptyBottle5LitresSellingPrice = request.EmptyBottle5LitresSellingPrice;
+    }
+
+    if (hasFullBottle10LitresPrices)
+    {
+        record.FullBottle10LitresBuyingPrice = request.FullBottle10LitresBuyingPrice;
+        record.FullBottle10LitresSellingPrice = request.FullBottle10LitresSellingPrice;
+    }
+
+    if (hasEmptyBottle10LitresPrices)
+    {
+        record.EmptyBottle10LitresBuyingPrice = request.EmptyBottle10LitresBuyingPrice;
+        record.EmptyBottle10LitresSellingPrice = request.EmptyBottle10LitresSellingPrice;
+    }
+
+    if (hasFullBottle20LitresPrices)
+    {
+        record.FullBottle20LitresBuyingPrice = request.FullBottle20LitresBuyingPrice;
+        record.FullBottle20LitresSellingPrice = request.FullBottle20LitresSellingPrice;
+    }
+
+    if (hasEmptyBottle20LitresPrices)
+    {
+        record.EmptyBottle20LitresBuyingPrice = request.EmptyBottle20LitresBuyingPrice;
+        record.EmptyBottle20LitresSellingPrice = request.EmptyBottle20LitresSellingPrice;
     }
 
     await dbContext.SaveChangesAsync();
@@ -3179,7 +3755,6 @@ app.MapPut("/api/admin/stock-replenishments/{id:guid}/prices", async (
     });
 })
 .RequireAuthorization("AdminOnly");
-
 
 // GET: Product sales versus Cash and Paybill, valued using FIFO batch selling prices.
 app.MapGet("/api/admin/reports/product-sales-vs-cash-paybill",
@@ -3503,19 +4078,75 @@ app.MapGet("/api/admin/reports/product-sales-vs-cash-paybill",
                 e => e.CapsQuantity,
                 r => r.CapsStockOut);
 
-            var bottledWater = BuildProductReport(
+            var fullBottle500Ml = BuildProductReport(
                 shop.Id,
-                r => r.BottledWaterQuantity,
-                r => r.BottledWaterSellingPrice,
-                e => e.BottledWaterQuantity,
-                r => r.BottledWaterStockOut);
+                r => r.FullBottle500MlQuantity,
+                r => r.FullBottle500MlSellingPrice,
+                e => e.FullBottle500MlQuantity,
+                r => r.FullBottle500MlStockOut);
 
-            var emptyBottles = BuildProductReport(
+            var emptyBottle500Ml = BuildProductReport(
                 shop.Id,
-                r => r.EmptyBottlesQuantity,
-                r => r.EmptyBottlesSellingPrice,
-                e => e.EmptyBottlesQuantity,
-                r => r.EmptyBottlesStockOut);
+                r => r.EmptyBottle500MlQuantity,
+                r => r.EmptyBottle500MlSellingPrice,
+                e => e.EmptyBottle500MlQuantity,
+                r => r.EmptyBottle500MlStockOut);
+
+            var fullBottle1Litre = BuildProductReport(
+                shop.Id,
+                r => r.FullBottle1LitreQuantity,
+                r => r.FullBottle1LitreSellingPrice,
+                e => e.FullBottle1LitreQuantity,
+                r => r.FullBottle1LitreStockOut);
+
+            var emptyBottle1Litre = BuildProductReport(
+                shop.Id,
+                r => r.EmptyBottle1LitreQuantity,
+                r => r.EmptyBottle1LitreSellingPrice,
+                e => e.EmptyBottle1LitreQuantity,
+                r => r.EmptyBottle1LitreStockOut);
+
+            var fullBottle5Litres = BuildProductReport(
+                shop.Id,
+                r => r.FullBottle5LitresQuantity,
+                r => r.FullBottle5LitresSellingPrice,
+                e => e.FullBottle5LitresQuantity,
+                r => r.FullBottle5LitresStockOut);
+
+            var emptyBottle5Litres = BuildProductReport(
+                shop.Id,
+                r => r.EmptyBottle5LitresQuantity,
+                r => r.EmptyBottle5LitresSellingPrice,
+                e => e.EmptyBottle5LitresQuantity,
+                r => r.EmptyBottle5LitresStockOut);
+
+            var fullBottle10Litres = BuildProductReport(
+                shop.Id,
+                r => r.FullBottle10LitresQuantity,
+                r => r.FullBottle10LitresSellingPrice,
+                e => e.FullBottle10LitresQuantity,
+                r => r.FullBottle10LitresStockOut);
+
+            var emptyBottle10Litres = BuildProductReport(
+                shop.Id,
+                r => r.EmptyBottle10LitresQuantity,
+                r => r.EmptyBottle10LitresSellingPrice,
+                e => e.EmptyBottle10LitresQuantity,
+                r => r.EmptyBottle10LitresStockOut);
+
+            var fullBottle20Litres = BuildProductReport(
+                shop.Id,
+                r => r.FullBottle20LitresQuantity,
+                r => r.FullBottle20LitresSellingPrice,
+                e => e.FullBottle20LitresQuantity,
+                r => r.FullBottle20LitresStockOut);
+
+            var emptyBottle20Litres = BuildProductReport(
+                shop.Id,
+                r => r.EmptyBottle20LitresQuantity,
+                r => r.EmptyBottle20LitresSellingPrice,
+                e => e.EmptyBottle20LitresQuantity,
+                r => r.EmptyBottle20LitresStockOut);
 
             var shopFinancials = financialRecords
                 .Where(r => r.ShopId == shop.Id)
@@ -3531,13 +4162,30 @@ app.MapGet("/api/admin/reports/product-sales-vs-cash-paybill",
 
             var isValuationComplete =
                 caps.IsValuationComplete &&
-                bottledWater.IsValuationComplete &&
-                emptyBottles.IsValuationComplete;
+                fullBottle500Ml.IsValuationComplete &&
+                emptyBottle500Ml.IsValuationComplete &&
+                fullBottle1Litre.IsValuationComplete &&
+                emptyBottle1Litre.IsValuationComplete &&
+                fullBottle5Litres.IsValuationComplete &&
+                emptyBottle5Litres.IsValuationComplete &&
+                fullBottle10Litres.IsValuationComplete &&
+                emptyBottle10Litres.IsValuationComplete &&
+                fullBottle20Litres.IsValuationComplete &&
+                emptyBottle20Litres.IsValuationComplete;
 
             decimal? expectedProductSales = isValuationComplete
-                ? caps.ValuedSalesAmount +
-                  bottledWater.ValuedSalesAmount +
-                  emptyBottles.ValuedSalesAmount
+                ?
+                    caps.ValuedSalesAmount +
+                    fullBottle500Ml.ValuedSalesAmount +
+                    emptyBottle500Ml.ValuedSalesAmount +
+                    fullBottle1Litre.ValuedSalesAmount +
+                    emptyBottle1Litre.ValuedSalesAmount +
+                    fullBottle5Litres.ValuedSalesAmount +
+                    emptyBottle5Litres.ValuedSalesAmount +
+                    fullBottle10Litres.ValuedSalesAmount +
+                    emptyBottle10Litres.ValuedSalesAmount +
+                    fullBottle20Litres.ValuedSalesAmount +
+                    emptyBottle20Litres.ValuedSalesAmount
                 : null;
 
             decimal? difference =
@@ -3550,32 +4198,52 @@ app.MapGet("/api/admin/reports/product-sales-vs-cash-paybill",
                 shopId = shop.Id,
                 shopName = shop.Name,
                 isActive = shop.IsActive,
-
                 cashReceived,
                 paybillReceived,
                 totalReceived,
                 financialSubmissionCount,
                 financialSubmissionStatus,
-
                 expectedProductSales,
                 difference,
-
                 isValuationComplete,
-
                 missingPriceQuantity =
                     caps.MissingPriceQuantity +
-                    bottledWater.MissingPriceQuantity +
-                    emptyBottles.MissingPriceQuantity,
+                    fullBottle500Ml.MissingPriceQuantity +
+                    emptyBottle500Ml.MissingPriceQuantity +
+                    fullBottle1Litre.MissingPriceQuantity +
+                    emptyBottle1Litre.MissingPriceQuantity +
+                    fullBottle5Litres.MissingPriceQuantity +
+                    emptyBottle5Litres.MissingPriceQuantity +
+                    fullBottle10Litres.MissingPriceQuantity +
+                    emptyBottle10Litres.MissingPriceQuantity +
+                    fullBottle20Litres.MissingPriceQuantity +
+                    emptyBottle20Litres.MissingPriceQuantity,
 
                 unallocatedStockOutQuantity =
                     caps.UnallocatedStockOutQuantity +
-                    bottledWater.UnallocatedStockOutQuantity +
-                    emptyBottles.UnallocatedStockOutQuantity,
+                    fullBottle500Ml.UnallocatedStockOutQuantity +
+                    emptyBottle500Ml.UnallocatedStockOutQuantity +
+                    fullBottle1Litre.UnallocatedStockOutQuantity +
+                    emptyBottle1Litre.UnallocatedStockOutQuantity +
+                    fullBottle5Litres.UnallocatedStockOutQuantity +
+                    emptyBottle5Litres.UnallocatedStockOutQuantity +
+                    fullBottle10Litres.UnallocatedStockOutQuantity +
+                    emptyBottle10Litres.UnallocatedStockOutQuantity +
+                    fullBottle20Litres.UnallocatedStockOutQuantity +
+                    emptyBottle20Litres.UnallocatedStockOutQuantity,
 
                 reconstructedStockOutQuantity =
                     caps.ReconstructedStockOutQuantity +
-                    bottledWater.ReconstructedStockOutQuantity +
-                    emptyBottles.ReconstructedStockOutQuantity,
+                    fullBottle500Ml.ReconstructedStockOutQuantity +
+                    emptyBottle500Ml.ReconstructedStockOutQuantity +
+                    fullBottle1Litre.ReconstructedStockOutQuantity +
+                    emptyBottle1Litre.ReconstructedStockOutQuantity +
+                    fullBottle5Litres.ReconstructedStockOutQuantity +
+                    emptyBottle5Litres.ReconstructedStockOutQuantity +
+                    fullBottle10Litres.ReconstructedStockOutQuantity +
+                    emptyBottle10Litres.ReconstructedStockOutQuantity +
+                    fullBottle20Litres.ReconstructedStockOutQuantity +
+                    emptyBottle20Litres.ReconstructedStockOutQuantity,
 
                 products = new
                 {
@@ -3585,42 +4253,121 @@ app.MapGet("/api/admin/reports/product-sales-vs-cash-paybill",
                         valuedSalesAmount = caps.ValuedSalesAmount,
                         expectedSalesValue = caps.ExpectedSalesValue,
                         missingPriceQuantity = caps.MissingPriceQuantity,
-                        unallocatedStockOutQuantity =
-                            caps.UnallocatedStockOutQuantity,
-                        reconstructedStockOutQuantity =
-                            caps.ReconstructedStockOutQuantity,
+                        unallocatedStockOutQuantity = caps.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = caps.ReconstructedStockOutQuantity,
                         isValuationComplete = caps.IsValuationComplete
                     },
 
-                    bottledWater = new
+                    fullBottle500Ml = new
                     {
-                        stockOutQuantity = bottledWater.StockOutQuantity,
-                        valuedSalesAmount = bottledWater.ValuedSalesAmount,
-                        expectedSalesValue = bottledWater.ExpectedSalesValue,
-                        missingPriceQuantity =
-                            bottledWater.MissingPriceQuantity,
-                        unallocatedStockOutQuantity =
-                            bottledWater.UnallocatedStockOutQuantity,
-                        reconstructedStockOutQuantity =
-                            bottledWater.ReconstructedStockOutQuantity,
-                        isValuationComplete =
-                            bottledWater.IsValuationComplete
+                        stockOutQuantity = fullBottle500Ml.StockOutQuantity,
+                        valuedSalesAmount = fullBottle500Ml.ValuedSalesAmount,
+                        expectedSalesValue = fullBottle500Ml.ExpectedSalesValue,
+                        missingPriceQuantity = fullBottle500Ml.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = fullBottle500Ml.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = fullBottle500Ml.ReconstructedStockOutQuantity,
+                        isValuationComplete = fullBottle500Ml.IsValuationComplete
                     },
 
-                    emptyBottles = new
+                    emptyBottle500Ml = new
                     {
-                        stockOutQuantity = emptyBottles.StockOutQuantity,
-                        valuedSalesAmount = emptyBottles.ValuedSalesAmount,
-                        expectedSalesValue = emptyBottles.ExpectedSalesValue,
-                        missingPriceQuantity =
-                            emptyBottles.MissingPriceQuantity,
-                        unallocatedStockOutQuantity =
-                            emptyBottles.UnallocatedStockOutQuantity,
-                        reconstructedStockOutQuantity =
-                            emptyBottles.ReconstructedStockOutQuantity,
-                        isValuationComplete =
-                            emptyBottles.IsValuationComplete
+                        stockOutQuantity = emptyBottle500Ml.StockOutQuantity,
+                        valuedSalesAmount = emptyBottle500Ml.ValuedSalesAmount,
+                        expectedSalesValue = emptyBottle500Ml.ExpectedSalesValue,
+                        missingPriceQuantity = emptyBottle500Ml.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = emptyBottle500Ml.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = emptyBottle500Ml.ReconstructedStockOutQuantity,
+                        isValuationComplete = emptyBottle500Ml.IsValuationComplete
+                    },
+
+                    fullBottle1Litre = new
+                    {
+                        stockOutQuantity = fullBottle1Litre.StockOutQuantity,
+                        valuedSalesAmount = fullBottle1Litre.ValuedSalesAmount,
+                        expectedSalesValue = fullBottle1Litre.ExpectedSalesValue,
+                        missingPriceQuantity = fullBottle1Litre.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = fullBottle1Litre.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = fullBottle1Litre.ReconstructedStockOutQuantity,
+                        isValuationComplete = fullBottle1Litre.IsValuationComplete
+                    },
+
+                    emptyBottle1Litre = new
+                    {
+                        stockOutQuantity = emptyBottle1Litre.StockOutQuantity,
+                        valuedSalesAmount = emptyBottle1Litre.ValuedSalesAmount,
+                        expectedSalesValue = emptyBottle1Litre.ExpectedSalesValue,
+                        missingPriceQuantity = emptyBottle1Litre.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = emptyBottle1Litre.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = emptyBottle1Litre.ReconstructedStockOutQuantity,
+                        isValuationComplete = emptyBottle1Litre.IsValuationComplete
+                    },
+
+                    fullBottle5Litres = new
+                    {
+                        stockOutQuantity = fullBottle5Litres.StockOutQuantity,
+                        valuedSalesAmount = fullBottle5Litres.ValuedSalesAmount,
+                        expectedSalesValue = fullBottle5Litres.ExpectedSalesValue,
+                        missingPriceQuantity = fullBottle5Litres.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = fullBottle5Litres.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = fullBottle5Litres.ReconstructedStockOutQuantity,
+                        isValuationComplete = fullBottle5Litres.IsValuationComplete
+                    },
+
+                    emptyBottle5Litres = new
+                    {
+                        stockOutQuantity = emptyBottle5Litres.StockOutQuantity,
+                        valuedSalesAmount = emptyBottle5Litres.ValuedSalesAmount,
+                        expectedSalesValue = emptyBottle5Litres.ExpectedSalesValue,
+                        missingPriceQuantity = emptyBottle5Litres.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = emptyBottle5Litres.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = emptyBottle5Litres.ReconstructedStockOutQuantity,
+                        isValuationComplete = emptyBottle5Litres.IsValuationComplete
+                    },
+
+                    fullBottle10Litres = new
+                    {
+                        stockOutQuantity = fullBottle10Litres.StockOutQuantity,
+                        valuedSalesAmount = fullBottle10Litres.ValuedSalesAmount,
+                        expectedSalesValue = fullBottle10Litres.ExpectedSalesValue,
+                        missingPriceQuantity = fullBottle10Litres.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = fullBottle10Litres.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = fullBottle10Litres.ReconstructedStockOutQuantity,
+                        isValuationComplete = fullBottle10Litres.IsValuationComplete
+                    },
+
+                    emptyBottle10Litres = new
+                    {
+                        stockOutQuantity = emptyBottle10Litres.StockOutQuantity,
+                        valuedSalesAmount = emptyBottle10Litres.ValuedSalesAmount,
+                        expectedSalesValue = emptyBottle10Litres.ExpectedSalesValue,
+                        missingPriceQuantity = emptyBottle10Litres.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = emptyBottle10Litres.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = emptyBottle10Litres.ReconstructedStockOutQuantity,
+                        isValuationComplete = emptyBottle10Litres.IsValuationComplete
+                    },
+
+                    fullBottle20Litres = new
+                    {
+                        stockOutQuantity = fullBottle20Litres.StockOutQuantity,
+                        valuedSalesAmount = fullBottle20Litres.ValuedSalesAmount,
+                        expectedSalesValue = fullBottle20Litres.ExpectedSalesValue,
+                        missingPriceQuantity = fullBottle20Litres.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = fullBottle20Litres.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = fullBottle20Litres.ReconstructedStockOutQuantity,
+                        isValuationComplete = fullBottle20Litres.IsValuationComplete
+                    },
+
+                    emptyBottle20Litres = new
+                    {
+                        stockOutQuantity = emptyBottle20Litres.StockOutQuantity,
+                        valuedSalesAmount = emptyBottle20Litres.ValuedSalesAmount,
+                        expectedSalesValue = emptyBottle20Litres.ExpectedSalesValue,
+                        missingPriceQuantity = emptyBottle20Litres.MissingPriceQuantity,
+                        unallocatedStockOutQuantity = emptyBottle20Litres.UnallocatedStockOutQuantity,
+                        reconstructedStockOutQuantity = emptyBottle20Litres.ReconstructedStockOutQuantity,
+                        isValuationComplete = emptyBottle20Litres.IsValuationComplete
                     }
+
                 }
             };
         }).ToList();
@@ -4022,9 +4769,25 @@ public record DispensedWaterPriceScheduleRequest(
 public record UpdateStockReplenishmentPricesRequest(
     decimal? CapsBuyingPrice,
     decimal? CapsSellingPrice,
-    decimal? BottledWaterBuyingPrice,
-    decimal? BottledWaterSellingPrice,
-    decimal? EmptyBottlesBuyingPrice,
-    decimal? EmptyBottlesSellingPrice
+    decimal? FullBottle500MlBuyingPrice,
+    decimal? FullBottle500MlSellingPrice,
+    decimal? EmptyBottle500MlBuyingPrice,
+    decimal? EmptyBottle500MlSellingPrice,
+    decimal? FullBottle1LitreBuyingPrice,
+    decimal? FullBottle1LitreSellingPrice,
+    decimal? EmptyBottle1LitreBuyingPrice,
+    decimal? EmptyBottle1LitreSellingPrice,
+    decimal? FullBottle5LitresBuyingPrice,
+    decimal? FullBottle5LitresSellingPrice,
+    decimal? EmptyBottle5LitresBuyingPrice,
+    decimal? EmptyBottle5LitresSellingPrice,
+    decimal? FullBottle10LitresBuyingPrice,
+    decimal? FullBottle10LitresSellingPrice,
+    decimal? EmptyBottle10LitresBuyingPrice,
+    decimal? EmptyBottle10LitresSellingPrice,
+    decimal? FullBottle20LitresBuyingPrice,
+    decimal? FullBottle20LitresSellingPrice,
+    decimal? EmptyBottle20LitresBuyingPrice,
+    decimal? EmptyBottle20LitresSellingPrice
 );
 

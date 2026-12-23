@@ -42,6 +42,9 @@ public partial class GraphicalSalesViewModel : ObservableObject
     private Axis[] shopYAxes = [];
 
     [ObservableProperty]
+    private Axis[] productSalesXAxes = [];
+
+    [ObservableProperty]
     private DateTimeOffset? startDate;
 
     [ObservableProperty]
@@ -317,11 +320,35 @@ public partial class GraphicalSalesViewModel : ObservableObject
     {
         ProductSalesSeries.Clear();
 
-        var caps = shops.Sum(s => s.Products.Caps.ValuedSalesAmount);
-        var bottledWater = shops.Sum(s => s.Products.BottledWater.ValuedSalesAmount);
-        var emptyBottles = shops.Sum(s => s.Products.EmptyBottles.ValuedSalesAmount);
+        ProductSalesXAxes =
+        [
+            new Axis
+            {
+                Labels =
+                [
+                    "Caps", "Full 500ml", "Empty 500ml",
+                    "Full 1 litre", "Empty 1 litre",
+                    "Full 5 litres", "Empty 5 litres",
+                    "Full 10 litres", "Empty 10 litres",
+                    "Full 20 litres", "Empty 20 litres"
+                ],
+                Name = "Product Category"
+            }
+        ];
 
-        FifoValuedProductSales = caps + bottledWater + emptyBottles;
+        var caps = shops.Sum(s => s.Products.Caps.ValuedSalesAmount);
+        var fullBottle500Ml = shops.Sum(s => s.Products.FullBottle500Ml.ValuedSalesAmount);
+        var emptyBottle500Ml = shops.Sum(s => s.Products.EmptyBottle500Ml.ValuedSalesAmount);
+        var fullBottle1Litre = shops.Sum(s => s.Products.FullBottle1Litre.ValuedSalesAmount);
+        var emptyBottle1Litre = shops.Sum(s => s.Products.EmptyBottle1Litre.ValuedSalesAmount);
+        var fullBottle5Litres = shops.Sum(s => s.Products.FullBottle5Litres.ValuedSalesAmount);
+        var emptyBottle5Litres = shops.Sum(s => s.Products.EmptyBottle5Litres.ValuedSalesAmount);
+        var fullBottle10Litres = shops.Sum(s => s.Products.FullBottle10Litres.ValuedSalesAmount);
+        var emptyBottle10Litres = shops.Sum(s => s.Products.EmptyBottle10Litres.ValuedSalesAmount);
+        var fullBottle20Litres = shops.Sum(s => s.Products.FullBottle20Litres.ValuedSalesAmount);
+        var emptyBottle20Litres = shops.Sum(s => s.Products.EmptyBottle20Litres.ValuedSalesAmount);
+
+        FifoValuedProductSales = caps + fullBottle500Ml + emptyBottle500Ml + fullBottle1Litre + emptyBottle1Litre + fullBottle5Litres + emptyBottle5Litres + fullBottle10Litres + emptyBottle10Litres + fullBottle20Litres + emptyBottle20Litres;
 
         ProductSalesSeries.Add(new ColumnSeries<double>
         {
@@ -329,8 +356,16 @@ public partial class GraphicalSalesViewModel : ObservableObject
             Values =
             [
                 (double)caps,
-                (double)bottledWater,
-                (double)emptyBottles
+                (double)fullBottle500Ml,
+                (double)emptyBottle500Ml,
+                (double)fullBottle1Litre,
+                (double)emptyBottle1Litre,
+                (double)fullBottle5Litres,
+                (double)emptyBottle5Litres,
+                (double)fullBottle10Litres,
+                (double)emptyBottle10Litres,
+                (double)fullBottle20Litres,
+                (double)emptyBottle20Litres
             ]
         });
 

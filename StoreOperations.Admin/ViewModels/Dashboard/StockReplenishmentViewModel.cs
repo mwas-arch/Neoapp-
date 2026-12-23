@@ -50,13 +50,45 @@ public partial class StockReplenishmentViewModel : ObservableObject
                     record.CapsBatchNumber, record.CapsBuyingPrice,
                     record.CapsSellingPrice);
 
-                AddProduct(record, "Bottled Water", record.BottledWaterQuantity,
-                    record.BottledWaterBatchNumber, record.BottledWaterBuyingPrice,
-                    record.BottledWaterSellingPrice);
+                AddProduct(record, "Full 500ml", record.FullBottle500MlQuantity,
+                    record.FullBottle500MlBatchNumber, record.FullBottle500MlBuyingPrice,
+                    record.FullBottle500MlSellingPrice);
 
-                AddProduct(record, "Empty Bottles", record.EmptyBottlesQuantity,
-                    record.EmptyBottlesBatchNumber, record.EmptyBottlesBuyingPrice,
-                    record.EmptyBottlesSellingPrice);
+                AddProduct(record, "Empty 500ml", record.EmptyBottle500MlQuantity,
+                    record.EmptyBottle500MlBatchNumber, record.EmptyBottle500MlBuyingPrice,
+                    record.EmptyBottle500MlSellingPrice);
+
+                AddProduct(record, "Full 1 litre", record.FullBottle1LitreQuantity,
+                    record.FullBottle1LitreBatchNumber, record.FullBottle1LitreBuyingPrice,
+                    record.FullBottle1LitreSellingPrice);
+
+                AddProduct(record, "Empty 1 litre", record.EmptyBottle1LitreQuantity,
+                    record.EmptyBottle1LitreBatchNumber, record.EmptyBottle1LitreBuyingPrice,
+                    record.EmptyBottle1LitreSellingPrice);
+
+                AddProduct(record, "Full 5 litres", record.FullBottle5LitresQuantity,
+                    record.FullBottle5LitresBatchNumber, record.FullBottle5LitresBuyingPrice,
+                    record.FullBottle5LitresSellingPrice);
+
+                AddProduct(record, "Empty 5 litres", record.EmptyBottle5LitresQuantity,
+                    record.EmptyBottle5LitresBatchNumber, record.EmptyBottle5LitresBuyingPrice,
+                    record.EmptyBottle5LitresSellingPrice);
+
+                AddProduct(record, "Full 10 litres", record.FullBottle10LitresQuantity,
+                    record.FullBottle10LitresBatchNumber, record.FullBottle10LitresBuyingPrice,
+                    record.FullBottle10LitresSellingPrice);
+
+                AddProduct(record, "Empty 10 litres", record.EmptyBottle10LitresQuantity,
+                    record.EmptyBottle10LitresBatchNumber, record.EmptyBottle10LitresBuyingPrice,
+                    record.EmptyBottle10LitresSellingPrice);
+
+                AddProduct(record, "Full 20 litres", record.FullBottle20LitresQuantity,
+                    record.FullBottle20LitresBatchNumber, record.FullBottle20LitresBuyingPrice,
+                    record.FullBottle20LitresSellingPrice);
+
+                AddProduct(record, "Empty 20 litres", record.EmptyBottle20LitresQuantity,
+                    record.EmptyBottle20LitresBatchNumber, record.EmptyBottle20LitresBuyingPrice,
+                    record.EmptyBottle20LitresSellingPrice);
             }
 
             StatusMessage =
@@ -134,14 +166,26 @@ public partial class StockReplenishmentViewModel : ObservableObject
             var request = new UpdateStockReplenishmentPricesRequest(
                 CapsBuyingPrice: item.ProductName == "Caps" ? buyingPrice : null,
                 CapsSellingPrice: item.ProductName == "Caps" ? sellingPrice : null,
-                BottledWaterBuyingPrice:
-                    item.ProductName == "Bottled Water" ? buyingPrice : null,
-                BottledWaterSellingPrice:
-                    item.ProductName == "Bottled Water" ? sellingPrice : null,
-                EmptyBottlesBuyingPrice:
-                    item.ProductName == "Empty Bottles" ? buyingPrice : null,
-                EmptyBottlesSellingPrice:
-                    item.ProductName == "Empty Bottles" ? sellingPrice : null
+                FullBottle500MlBuyingPrice: item.ProductName == "Full 500ml" ? buyingPrice : null,
+                FullBottle500MlSellingPrice: item.ProductName == "Full 500ml" ? sellingPrice : null,
+                EmptyBottle500MlBuyingPrice: item.ProductName == "Empty 500ml" ? buyingPrice : null,
+                EmptyBottle500MlSellingPrice: item.ProductName == "Empty 500ml" ? sellingPrice : null,
+                FullBottle1LitreBuyingPrice: item.ProductName == "Full 1 litre" ? buyingPrice : null,
+                FullBottle1LitreSellingPrice: item.ProductName == "Full 1 litre" ? sellingPrice : null,
+                EmptyBottle1LitreBuyingPrice: item.ProductName == "Empty 1 litre" ? buyingPrice : null,
+                EmptyBottle1LitreSellingPrice: item.ProductName == "Empty 1 litre" ? sellingPrice : null,
+                FullBottle5LitresBuyingPrice: item.ProductName == "Full 5 litres" ? buyingPrice : null,
+                FullBottle5LitresSellingPrice: item.ProductName == "Full 5 litres" ? sellingPrice : null,
+                EmptyBottle5LitresBuyingPrice: item.ProductName == "Empty 5 litres" ? buyingPrice : null,
+                EmptyBottle5LitresSellingPrice: item.ProductName == "Empty 5 litres" ? sellingPrice : null,
+                FullBottle10LitresBuyingPrice: item.ProductName == "Full 10 litres" ? buyingPrice : null,
+                FullBottle10LitresSellingPrice: item.ProductName == "Full 10 litres" ? sellingPrice : null,
+                EmptyBottle10LitresBuyingPrice: item.ProductName == "Empty 10 litres" ? buyingPrice : null,
+                EmptyBottle10LitresSellingPrice: item.ProductName == "Empty 10 litres" ? sellingPrice : null,
+                FullBottle20LitresBuyingPrice: item.ProductName == "Full 20 litres" ? buyingPrice : null,
+                FullBottle20LitresSellingPrice: item.ProductName == "Full 20 litres" ? sellingPrice : null,
+                EmptyBottle20LitresBuyingPrice: item.ProductName == "Empty 20 litres" ? buyingPrice : null,
+                EmptyBottle20LitresSellingPrice: item.ProductName == "Empty 20 litres" ? sellingPrice : null
             );
 
             // The API updates only prices on the existing replenishment record.

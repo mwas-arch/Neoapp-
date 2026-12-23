@@ -127,8 +127,24 @@ public class StockReplenishmentService
 public record UpdateStockReplenishmentPricesRequest(
     decimal? CapsBuyingPrice,
     decimal? CapsSellingPrice,
-    decimal? BottledWaterBuyingPrice,
-    decimal? BottledWaterSellingPrice,
-    decimal? EmptyBottlesBuyingPrice,
-    decimal? EmptyBottlesSellingPrice
+    decimal? FullBottle500MlBuyingPrice,
+    decimal? FullBottle500MlSellingPrice,
+    decimal? EmptyBottle500MlBuyingPrice,
+    decimal? EmptyBottle500MlSellingPrice,
+    decimal? FullBottle1LitreBuyingPrice,
+    decimal? FullBottle1LitreSellingPrice,
+    decimal? EmptyBottle1LitreBuyingPrice,
+    decimal? EmptyBottle1LitreSellingPrice,
+    decimal? FullBottle5LitresBuyingPrice,
+    decimal? FullBottle5LitresSellingPrice,
+    decimal? EmptyBottle5LitresBuyingPrice,
+    decimal? EmptyBottle5LitresSellingPrice,
+    decimal? FullBottle10LitresBuyingPrice,
+    decimal? FullBottle10LitresSellingPrice,
+    decimal? EmptyBottle10LitresBuyingPrice,
+    decimal? EmptyBottle10LitresSellingPrice,
+    decimal? FullBottle20LitresBuyingPrice,
+    decimal? FullBottle20LitresSellingPrice,
+    decimal? EmptyBottle20LitresBuyingPrice,
+    decimal? EmptyBottle20LitresSellingPrice
 );

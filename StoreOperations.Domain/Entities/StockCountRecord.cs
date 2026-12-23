@@ -17,14 +17,36 @@ public class StockCountRecord
     // Physical quantities recorded by the employee.
     public decimal CapsQuantity { get; set; }
 
-    public decimal BottledWaterQuantity { get; set; }
+    public decimal FullBottle500MlQuantity { get; set; }
+    public decimal EmptyBottle500MlQuantity { get; set; }
 
-    public decimal EmptyBottlesQuantity { get; set; }
+    public decimal FullBottle1LitreQuantity { get; set; }
+    public decimal EmptyBottle1LitreQuantity { get; set; }
+
+    public decimal FullBottle5LitresQuantity { get; set; }
+    public decimal EmptyBottle5LitresQuantity { get; set; }
+
+    public decimal FullBottle10LitresQuantity { get; set; }
+    public decimal EmptyBottle10LitresQuantity { get; set; }
+
+    public decimal FullBottle20LitresQuantity { get; set; }
+    public decimal EmptyBottle20LitresQuantity { get; set; }
 
     // Stock out calculated during physical stock reconciliation.
     public decimal CapsStockOut { get; set; }
 
-    public decimal BottledWaterStockOut { get; set; }
+    public decimal FullBottle500MlStockOut { get; set; }
+    public decimal EmptyBottle500MlStockOut { get; set; }
 
-    public decimal EmptyBottlesStockOut { get; set; }
+    public decimal FullBottle1LitreStockOut { get; set; }
+    public decimal EmptyBottle1LitreStockOut { get; set; }
+
+    public decimal FullBottle5LitresStockOut { get; set; }
+    public decimal EmptyBottle5LitresStockOut { get; set; }
+
+    public decimal FullBottle10LitresStockOut { get; set; }
+    public decimal EmptyBottle10LitresStockOut { get; set; }
+
+    public decimal FullBottle20LitresStockOut { get; set; }
+    public decimal EmptyBottle20LitresStockOut { get; set; }
 }

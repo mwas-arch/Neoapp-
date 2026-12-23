@@ -31,9 +31,7 @@ public partial class StockReplenishmentPage : ContentPage
         ShopNameLabel.Text = $"Shop: {_draft.ShopName}";
     }
 
-    private async void OnSubmitClicked(
-        object? sender,
-        EventArgs e)
+    private async void OnSubmitClicked(object? sender, EventArgs e)
     {
         if (_isSubmitting)
             return;
@@ -44,46 +42,55 @@ public partial class StockReplenishmentPage : ContentPage
                 "Shop Required",
                 "No shop has been selected. Please select a shop first.",
                 "OK");
-
             return;
         }
-        if (!TryReadQuantity(
-                CapsQuantityEntry.Text,
-                "Caps",
-                out var capsQuantity))
+
+        if (!TryReadQuantity(CapsQuantityEntry.Text, "Caps", out var caps) ||
+            !TryReadQuantity(FullBottle500MlQuantityEntry.Text, "Full 500 ml bottles", out var full500) ||
+            !TryReadQuantity(EmptyBottle500MlQuantityEntry.Text, "Empty 500 ml bottles", out var empty500) ||
+            !TryReadQuantity(FullBottle1LitreQuantityEntry.Text, "Full 1 litre bottles", out var full1) ||
+            !TryReadQuantity(EmptyBottle1LitreQuantityEntry.Text, "Empty 1 litre bottles", out var empty1) ||
+            !TryReadQuantity(FullBottle5LitresQuantityEntry.Text, "Full 5 litre bottles", out var full5) ||
+            !TryReadQuantity(EmptyBottle5LitresQuantityEntry.Text, "Empty 5 litre bottles", out var empty5) ||
+            !TryReadQuantity(FullBottle10LitresQuantityEntry.Text, "Full 10 litre bottles", out var full10) ||
+            !TryReadQuantity(EmptyBottle10LitresQuantityEntry.Text, "Empty 10 litre bottles", out var empty10) ||
+            !TryReadQuantity(FullBottle20LitresQuantityEntry.Text, "Full 20 litre bottles", out var full20) ||
+            !TryReadQuantity(EmptyBottle20LitresQuantityEntry.Text, "Empty 20 litre bottles", out var empty20))
             return;
 
-        if (!TryReadQuantity(
-                BottledWaterQuantityEntry.Text,
-                "Bottled Water",
-                out var bottledWaterQuantity))
-            return;
-
-        if (!TryReadQuantity(
-                EmptyBottlesQuantityEntry.Text,
-                "Empty Bottles",
-                out var emptyBottlesQuantity))
-            return;
-        if (capsQuantity == 0 &&
-            bottledWaterQuantity == 0 &&
-            emptyBottlesQuantity == 0)
+        if (caps == 0 &&
+            full500 == 0 && empty500 == 0 &&
+            full1 == 0 && empty1 == 0 &&
+            full5 == 0 && empty5 == 0 &&
+            full10 == 0 && empty10 == 0 &&
+            full20 == 0 && empty20 == 0)
         {
             await DisplayAlertAsync(
                 "Quantity Required",
                 "Enter a positive quantity for at least one product.",
                 "OK");
-
             return;
         }
 
         var replenishment = new StockReplenishmentRequest
         {
             ShopId = _draft.ShopId.Value,
-            CapsQuantity = capsQuantity,
+            CapsQuantity = caps,
 
-            BottledWaterQuantity = bottledWaterQuantity,
+            FullBottle500MlQuantity = full500,
+            EmptyBottle500MlQuantity = empty500,
 
-            EmptyBottlesQuantity = emptyBottlesQuantity
+            FullBottle1LitreQuantity = full1,
+            EmptyBottle1LitreQuantity = empty1,
+
+            FullBottle5LitresQuantity = full5,
+            EmptyBottle5LitresQuantity = empty5,
+
+            FullBottle10LitresQuantity = full10,
+            EmptyBottle10LitresQuantity = empty10,
+
+            FullBottle20LitresQuantity = full20,
+            EmptyBottle20LitresQuantity = empty20
         };
 
         try
@@ -103,10 +110,7 @@ public partial class StockReplenishmentPage : ContentPage
         }
         catch (InvalidOperationException ex)
         {
-            await DisplayAlertAsync(
-                "Submission Failed",
-                ex.Message,
-                "OK");
+            await DisplayAlertAsync("Submission Failed", ex.Message, "OK");
         }
         catch (HttpRequestException)
         {
@@ -158,5 +162,4 @@ public partial class StockReplenishmentPage : ContentPage
 
         return true;
     }
-
 }

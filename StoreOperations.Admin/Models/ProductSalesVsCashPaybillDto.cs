@@ -36,8 +36,16 @@ public class ProductSalesShopDto
 public class ProductSalesBreakdownDto
 {
     public ProductSalesProductDto Caps { get; set; } = new();
-    public ProductSalesProductDto BottledWater { get; set; } = new();
-    public ProductSalesProductDto EmptyBottles { get; set; } = new();
+    public ProductSalesProductDto FullBottle500Ml { get; set; } = new();
+    public ProductSalesProductDto EmptyBottle500Ml { get; set; } = new();
+    public ProductSalesProductDto FullBottle1Litre { get; set; } = new();
+    public ProductSalesProductDto EmptyBottle1Litre { get; set; } = new();
+    public ProductSalesProductDto FullBottle5Litres { get; set; } = new();
+    public ProductSalesProductDto EmptyBottle5Litres { get; set; } = new();
+    public ProductSalesProductDto FullBottle10Litres { get; set; } = new();
+    public ProductSalesProductDto EmptyBottle10Litres { get; set; } = new();
+    public ProductSalesProductDto FullBottle20Litres { get; set; } = new();
+    public ProductSalesProductDto EmptyBottle20Litres { get; set; } = new();
 }
 
 public class ProductSalesProductDto

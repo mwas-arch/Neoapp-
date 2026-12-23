@@ -26,79 +26,92 @@
                     TextColor="#2457C5" />
 
                 <Label
-                    Text="Enter the quantities received. Batch numbers are generated automatically by the system after submission. Leave products not received at zero."
+                    Text="Enter the quantities received. Batch numbers are generated automatically after submission. Leave products not received at zero."
                     FontSize="14"
                     TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
 
-                <!-- Caps -->
-                <Border
-                    Padding="16"
-                    Stroke="#D5DAE3"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 12">
-
+                <Border Padding="16" Stroke="#D5DAE3" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12">
                     <VerticalStackLayout Spacing="10">
-                        <Label
-                            Text="Caps"
-                            FontSize="19"
-                            FontAttributes="Bold"
-                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
-
-                        <Label Text="Quantity received"
-                               FontAttributes="Bold" />
-
-                        <Entry
-                            x:Name="CapsQuantityEntry"
-                            Placeholder="Enter caps quantity"
-                            Keyboard="Numeric" />
+                        <Label Text="Caps" FontSize="19" FontAttributes="Bold" />
+                        <Entry x:Name="CapsQuantityEntry"
+                               Placeholder="Quantity received"
+                               Keyboard="Numeric" />
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Bottled Water -->
-                <Border
-                    Padding="16"
-                    Stroke="#D5DAE3"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 12">
-
+                <Border Padding="16" Stroke="#D5DAE3" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12">
                     <VerticalStackLayout Spacing="10">
-                        <Label
-                            Text="Bottled Water"
-                            FontSize="19"
-                            FontAttributes="Bold"
-                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
-
-                        <Label Text="Quantity received"
-                               FontAttributes="Bold" />
-
-                        <Entry
-                            x:Name="BottledWaterQuantityEntry"
-                            Placeholder="Enter bottled water quantity"
-                            Keyboard="Numeric" />
+                        <Label Text="500 ml Bottles" FontSize="19" FontAttributes="Bold" />
+                        <Label Text="Full bottles" FontAttributes="Bold" />
+                        <Entry x:Name="FullBottle500MlQuantityEntry"
+                               Placeholder="Full 500 ml bottles"
+                               Keyboard="Numeric" />
+                        <Label Text="Empty bottles" FontAttributes="Bold" />
+                        <Entry x:Name="EmptyBottle500MlQuantityEntry"
+                               Placeholder="Empty 500 ml bottles"
+                               Keyboard="Numeric" />
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Empty Bottles -->
-                <Border
-                    Padding="16"
-                    Stroke="#D5DAE3"
-                    StrokeThickness="1"
-                    StrokeShape="RoundRectangle 12">
-
+                <Border Padding="16" Stroke="#D5DAE3" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12">
                     <VerticalStackLayout Spacing="10">
-                        <Label
-                            Text="Empty Bottles"
-                            FontSize="19"
-                            FontAttributes="Bold"
-                            TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+                        <Label Text="1 Litre Bottles" FontSize="19" FontAttributes="Bold" />
+                        <Label Text="Full bottles" FontAttributes="Bold" />
+                        <Entry x:Name="FullBottle1LitreQuantityEntry"
+                               Placeholder="Full 1 litre bottles"
+                               Keyboard="Numeric" />
+                        <Label Text="Empty bottles" FontAttributes="Bold" />
+                        <Entry x:Name="EmptyBottle1LitreQuantityEntry"
+                               Placeholder="Empty 1 litre bottles"
+                               Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Border>
 
-                        <Label Text="Quantity received"
-                               FontAttributes="Bold" />
+                <Border Padding="16" Stroke="#D5DAE3" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="5 Litre Bottles" FontSize="19" FontAttributes="Bold" />
+                        <Label Text="Full bottles" FontAttributes="Bold" />
+                        <Entry x:Name="FullBottle5LitresQuantityEntry"
+                               Placeholder="Full 5 litre bottles"
+                               Keyboard="Numeric" />
+                        <Label Text="Empty bottles" FontAttributes="Bold" />
+                        <Entry x:Name="EmptyBottle5LitresQuantityEntry"
+                               Placeholder="Empty 5 litre bottles"
+                               Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Border>
 
-                        <Entry
-                            x:Name="EmptyBottlesQuantityEntry"
-                            Placeholder="Enter empty bottles quantity"
-                            Keyboard="Numeric" />
+                <Border Padding="16" Stroke="#D5DAE3" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="10 Litre Bottles" FontSize="19" FontAttributes="Bold" />
+                        <Label Text="Full bottles" FontAttributes="Bold" />
+                        <Entry x:Name="FullBottle10LitresQuantityEntry"
+                               Placeholder="Full 10 litre bottles"
+                               Keyboard="Numeric" />
+                        <Label Text="Empty bottles" FontAttributes="Bold" />
+                        <Entry x:Name="EmptyBottle10LitresQuantityEntry"
+                               Placeholder="Empty 10 litre bottles"
+                               Keyboard="Numeric" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Padding="16" Stroke="#D5DAE3" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="20 Litre Bottles" FontSize="19" FontAttributes="Bold" />
+                        <Label Text="Full bottles" FontAttributes="Bold" />
+                        <Entry x:Name="FullBottle20LitresQuantityEntry"
+                               Placeholder="Full 20 litre bottles"
+                               Keyboard="Numeric" />
+                        <Label Text="Empty bottles" FontAttributes="Bold" />
+                        <Entry x:Name="EmptyBottle20LitresQuantityEntry"
+                               Placeholder="Empty 20 litre bottles"
+                               Keyboard="Numeric" />
                     </VerticalStackLayout>
                 </Border>
 

@@ -251,6 +251,7 @@
                                        FontSize="11"
                                        Foreground="#778399"/>
                             <lvc:CartesianChart Series="{Binding ProductSalesSeries}"
+                                               XAxes="{Binding ProductSalesXAxes}"
                                                Height="280"/>
                             <TextBlock Text="{Binding FifoValuedProductSales, StringFormat='Total FIFO-valued amount: KSh {0:N2}'}"
                                        FontWeight="Bold"

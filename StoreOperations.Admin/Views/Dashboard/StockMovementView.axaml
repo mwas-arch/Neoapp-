@@ -198,29 +198,28 @@
                                     <Border Height="1"
                                             Background="#EDF0F4"/>
 
-                                    <!-- Bottled Water -->
                                     <Grid ColumnDefinitions="1.3*,*,*,*,*"
                                           ColumnSpacing="8">
 
                                         <TextBlock Grid.Column="0"
-                                                   Text="Bottled Water"
+                                                   Text="Full 500ml"
                                                    FontWeight="Bold"
                                                    Foreground="#172B4D"/>
 
                                         <TextBlock Grid.Column="1"
-                                                   Text="{Binding BottledWaterOpeningStock}"
+                                                   Text="{Binding FullBottle500MlOpeningStock}"
                                                    Foreground="#172B4D"/>
 
                                         <TextBlock Grid.Column="2"
-                                                   Text="{Binding BottledWaterReceived}"
+                                                   Text="{Binding FullBottle500MlReceived}"
                                                    Foreground="#172B4D"/>
 
                                         <TextBlock Grid.Column="3"
-                                                   Text="{Binding BottledWaterStockOut}"
+                                                   Text="{Binding FullBottle500MlStockOut}"
                                                    Foreground="#B45309"/>
 
                                         <TextBlock Grid.Column="4"
-                                                   Text="{Binding BottledWaterClosingStock}"
+                                                   Text="{Binding FullBottle500MlClosingStock}"
                                                    FontWeight="Bold"
                                                    Foreground="#174EA6"/>
                                     </Grid>
@@ -228,34 +227,268 @@
                                     <Border Height="1"
                                             Background="#EDF0F4"/>
 
-                                    <!-- Empty Bottles -->
                                     <Grid ColumnDefinitions="1.3*,*,*,*,*"
                                           ColumnSpacing="8">
 
                                         <TextBlock Grid.Column="0"
-                                                   Text="Empty Bottles"
+                                                   Text="Empty 500ml"
                                                    FontWeight="Bold"
                                                    Foreground="#172B4D"/>
 
                                         <TextBlock Grid.Column="1"
-                                                   Text="{Binding EmptyBottlesOpeningStock}"
+                                                   Text="{Binding EmptyBottle500MlOpeningStock}"
                                                    Foreground="#172B4D"/>
 
                                         <TextBlock Grid.Column="2"
-                                                   Text="{Binding EmptyBottlesReceived}"
+                                                   Text="{Binding EmptyBottle500MlReceived}"
                                                    Foreground="#172B4D"/>
 
                                         <TextBlock Grid.Column="3"
-                                                   Text="{Binding EmptyBottlesStockOut}"
+                                                   Text="{Binding EmptyBottle500MlStockOut}"
                                                    Foreground="#B45309"/>
 
                                         <TextBlock Grid.Column="4"
-                                                   Text="{Binding EmptyBottlesClosingStock}"
+                                                   Text="{Binding EmptyBottle500MlClosingStock}"
                                                    FontWeight="Bold"
                                                    Foreground="#174EA6"/>
                                     </Grid>
 
-                                    <TextBlock Text="Stock Out represents stock sold or otherwise used. This report is read-only."
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Full 1 litre"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding FullBottle1LitreOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding FullBottle1LitreReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding FullBottle1LitreStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding FullBottle1LitreClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Empty 1 litre"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding EmptyBottle1LitreOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding EmptyBottle1LitreReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding EmptyBottle1LitreStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding EmptyBottle1LitreClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Full 5 litres"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding FullBottle5LitresOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding FullBottle5LitresReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding FullBottle5LitresStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding FullBottle5LitresClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Empty 5 litres"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding EmptyBottle5LitresOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding EmptyBottle5LitresReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding EmptyBottle5LitresStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding EmptyBottle5LitresClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Full 10 litres"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding FullBottle10LitresOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding FullBottle10LitresReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding FullBottle10LitresStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding FullBottle10LitresClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Empty 10 litres"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding EmptyBottle10LitresOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding EmptyBottle10LitresReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding EmptyBottle10LitresStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding EmptyBottle10LitresClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Full 20 litres"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding FullBottle20LitresOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding FullBottle20LitresReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding FullBottle20LitresStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding FullBottle20LitresClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                    <Grid ColumnDefinitions="1.3*,*,*,*,*"
+                                          ColumnSpacing="8">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Empty 20 litres"
+                                                   FontWeight="Bold"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding EmptyBottle20LitresOpeningStock}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding EmptyBottle20LitresReceived}"
+                                                   Foreground="#172B4D"/>
+
+                                        <TextBlock Grid.Column="3"
+                                                   Text="{Binding EmptyBottle20LitresStockOut}"
+                                                   Foreground="#B45309"/>
+
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{Binding EmptyBottle20LitresClosingStock}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#174EA6"/>
+                                    </Grid>
+
+                                    <Border Height="1"
+                                            Background="#EDF0F4"/>
+
+                                                                        <TextBlock Text="Stock Out represents stock sold or otherwise used. This report is read-only."
                                                FontSize="11"
                                                Foreground="#778399"
                                                TextWrapping="Wrap"/>

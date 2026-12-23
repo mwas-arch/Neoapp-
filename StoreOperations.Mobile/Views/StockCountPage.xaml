@@ -6,133 +6,100 @@
     Title="Stock Count"
     BackgroundColor="{AppThemeBinding Light=#F5F6FA, Dark=#121212}">
 
-       <Grid RowDefinitions="Auto,*,Auto" Padding="16">
+    <Grid RowDefinitions="Auto,*,Auto" Padding="16">
 
-        <!-- Top tabs -->
         <ScrollView Grid.Row="0"
                     Orientation="Horizontal"
                     HorizontalScrollBarVisibility="Never">
-
             <HorizontalStackLayout Spacing="8">
 
+                <Button x:Name="CapsTab" Text="Caps"
+                        Clicked="OnCapsTabClicked" />
 
+                <Button x:Name="Full500Tab" Text="500 Full"
+                        Clicked="OnFull500TabClicked" />
+                <Button x:Name="Empty500Tab" Text="500 Empty"
+                        Clicked="OnEmpty500TabClicked" />
 
-                <Button x:Name="CapsTab"
-                        Text="Caps"
-                        Clicked="OnCapsTabClicked"
-                        BackgroundColor="#E0E4EC"
-                        TextColor="#172033"
-                        CornerRadius="10" />
+                <Button x:Name="Full1LTab" Text="1L Full"
+                        Clicked="OnFull1LTabClicked" />
+                <Button x:Name="Empty1LTab" Text="1L Empty"
+                        Clicked="OnEmpty1LTabClicked" />
 
-                <Button x:Name="BottledWaterTab"
-                        Text="Bottled Water"
-                        Clicked="OnBottledWaterTabClicked"
-                        BackgroundColor="#E0E4EC"
-                        TextColor="#172033"
-                        CornerRadius="10" />
+                <Button x:Name="Full5LTab" Text="5L Full"
+                        Clicked="OnFull5LTabClicked" />
+                <Button x:Name="Empty5LTab" Text="5L Empty"
+                        Clicked="OnEmpty5LTabClicked" />
 
-                <Button x:Name="EmptyBottlesTab"
-                        Text="Empty Bottles"
-                        Clicked="OnEmptyBottlesTabClicked"
-                        BackgroundColor="#E0E4EC"
-                        TextColor="#172033"
-                        CornerRadius="10" />
+                <Button x:Name="Full10LTab" Text="10L Full"
+                        Clicked="OnFull10LTabClicked" />
+                <Button x:Name="Empty10LTab" Text="10L Empty"
+                        Clicked="OnEmpty10LTabClicked" />
+
+                <Button x:Name="Full20LTab" Text="20L Full"
+                        Clicked="OnFull20LTabClicked" />
+                <Button x:Name="Empty20LTab" Text="20L Empty"
+                        Clicked="OnEmpty20LTabClicked" />
 
             </HorizontalStackLayout>
         </ScrollView>
 
-        <!-- Forms -->
         <ScrollView Grid.Row="1" Margin="0,20,0,10">
-
             <VerticalStackLayout Spacing="18">
 
+                <Label Text="Record Physical Stock"
+                       FontSize="23"
+                       FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
 
+                <Label Text="Select each stock category above and enter its physical quantity."
+                       TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
 
-                <!-- Caps -->
-                <VerticalStackLayout x:Name="CapsForm"
-                                     IsVisible="False"
-                                     Spacing="14">
+                <Border Padding="18"
+                        Stroke="#D5DAE3"
+                        StrokeThickness="1"
+                        StrokeShape="RoundRectangle 12">
 
-                    <Label Text="Caps Count"
-                           FontSize="23"
-                           FontAttributes="Bold"
-                           TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
+                    <VerticalStackLayout Spacing="14">
 
-                    <Label Text="Enter the number of caps available."
-                           TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
+                        <Label x:Name="CategoryTitleLabel"
+                               Text="Caps Count"
+                               FontSize="21"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
 
-                    <Label Text="Quantity"
-                           FontAttributes="Bold" />
+                        <Label Text="Enter the physical quantity available."
+                               TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
 
-                    <Entry x:Name="CapsQuantityEntry"
-                           Placeholder="Enter number of caps"
-                           Keyboard="Numeric" 
-                           TextChanged="OnStockInputChanged"/>
+                        <Label Text="Quantity" FontAttributes="Bold" />
 
-                </VerticalStackLayout>
+                        <Entry x:Name="QuantityEntry"
+                               Placeholder="Enter physical quantity"
+                               Keyboard="Numeric"
+                               TextChanged="OnStockInputChanged" />
 
-                <!-- Bottled Water -->
-                <VerticalStackLayout x:Name="BottledWaterForm"
-                                     IsVisible="False"
-                                     Spacing="14">
+                    </VerticalStackLayout>
+                </Border>
 
-                    <Label Text="Bottled Water Count"
-                           FontSize="23"
-                           FontAttributes="Bold"
-                           TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
-
-                    <Label Text="Enter the number of bottled water units."
-                           TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
-
-                    <Label Text="Quantity"
-                           FontAttributes="Bold" />
-
-                    <Entry x:Name="BottledWaterQuantityEntry"
-                           Placeholder="Enter quantity"
-                           Keyboard="Numeric" 
-                           TextChanged="OnStockInputChanged"/>
-
-                </VerticalStackLayout>
-
-                <!-- Empty Bottles -->
-                <VerticalStackLayout x:Name="EmptyBottlesForm"
-                                     IsVisible="False"
-                                     Spacing="14">
-
-                    <Label Text="Empty Bottles Count"
-                           FontSize="23"
-                           FontAttributes="Bold"
-                           TextColor="{AppThemeBinding Light=#172033, Dark=White}" />
-
-                    <Label Text="Enter the number of empty bottles."
-                           TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
-
-                    <Label Text="Quantity"
-                           FontAttributes="Bold" />
-
-                    <Entry x:Name="EmptyBottlesQuantityEntry"
-                           Placeholder="Enter quantity"
-                           Keyboard="Numeric" 
-                           TextChanged="OnStockInputChanged"/>
-
-                </VerticalStackLayout>
+                <Label Text="Enter a quantity for every category, including zero where no stock is available."
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light=#606A7B, Dark=#BBBBBB}" />
 
             </VerticalStackLayout>
         </ScrollView>
 
-        <Button
-               x:Name="NextButton"
-               Grid.Row="2"
-               Text="Submit Stock Count"
-               HeightRequest="55"
-               Margin="0,0,0,10"
-               VerticalOptions="End"
-               BackgroundColor="#2457C5"
-               TextColor="White"
-               FontAttributes="Bold"
-               CornerRadius="12"
-               IsVisible="False"
-               Clicked="OnNextClicked" />
+        <Button x:Name="NextButton"
+                Grid.Row="2"
+                Text="Submit Stock Count"
+                HeightRequest="55"
+                Margin="0,0,0,10"
+                VerticalOptions="End"
+                BackgroundColor="#2457C5"
+                TextColor="White"
+                FontAttributes="Bold"
+                CornerRadius="12"
+                IsVisible="False"
+                Clicked="OnNextClicked" />
 
     </Grid>
 </ContentPage>

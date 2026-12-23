@@ -11,10 +11,34 @@ public class DailySubmissionRequest
     public decimal CapsQuantity { get; set; }
 
     [Range(0, double.MaxValue)]
-    public decimal BottledWaterQuantity { get; set; }
+    public decimal FullBottle500MlQuantity { get; set; }
 
     [Range(0, double.MaxValue)]
-    public decimal EmptyBottlesQuantity { get; set; }
+    public decimal EmptyBottle500MlQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal FullBottle1LitreQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal EmptyBottle1LitreQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal FullBottle5LitresQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal EmptyBottle5LitresQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal FullBottle10LitresQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal EmptyBottle10LitresQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal FullBottle20LitresQuantity { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal EmptyBottle20LitresQuantity { get; set; }
 
     [Required]
     [MaxLength(250)]
